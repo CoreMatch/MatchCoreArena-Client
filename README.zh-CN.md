@@ -17,11 +17,11 @@ MatchCoreArena Client 是面向玩家的桌面搭档，用于排队、查看竞�
 
 ## 进一步了解
 
-- [HA Wiki](https://wiki.mcnb.dev/) — 生态文档
-- [HA Contract](https://github.com/CoreMatch/HA-Contract) — 接口契约
+- [Armorial Wiki](https://wiki.mcnb.dev/) — 生态文档
+- [Armorial Contract](https://github.com/CoreMatch/HA-Contract) — 接口契约
 - [MatchCore 官网](https://mcnb.dev/) — Arena 概览
 - [SamuelClient](https://github.com/CoreMatch/SamuelClient) — 启动器与对局交接
-- [HRPAuth](https://auth.mcnb.dev/) — 账号服务
+- [Armorial](https://auth.mcnb.dev/) — 账号服务
 
 ## 可用性
 

@@ -3,9 +3,9 @@
 This knowledge base is the project's memo to itself. It is self-hosted and
 maintained by this repository (MatchCoreArena-Client) and records internal
 design decisions in their current state. It does **not** define or override
-outward behavior. Outward behavior is specified by HA-Contract
+outward behavior. Outward behavior is specified by Armorial Contract
 (https://github.com/SamuelCheston/HA-Contract); if an entry here ever
-conflicts with HA-Contract, fix the entry, not the contract.
+conflicts with Armorial Contract, fix the entry, not the contract.
 
 ## Entries
 
