@@ -51,4 +51,5 @@ The application is built with Wails v2:
 - internal/handlers/app.go::AppHandler (AppHandler composing config + per-domain services)
 - frontend/package.json (field: @ha/ui) (React ^19.1.0, @ha/ui file:../ha-ui shared design system, TypeScript ^5.5.0, Vite ^6.3.5; Material UI was removed when the UI moved to @ha/ui)
 - frontend/wailsjs/go/main/App.d.ts::Login (generated binding surface)
-- README.md::Wails (tech-stack table)
+- `README.md:L20-L20 @ 01b4c1e` — the tech-stack table row naming Wails v2 (the table was
+  dropped by the `5cdf464` README rewrite).

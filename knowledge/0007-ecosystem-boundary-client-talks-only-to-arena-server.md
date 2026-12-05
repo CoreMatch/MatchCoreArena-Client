@@ -24,7 +24,7 @@ Verified boundary (repository-wide searches):
 - No skin pipeline involvement: profile rendering uses only the data
   returned by the arena server; no skin upload/download endpoints are
   called.
-- HA-Contract has no runtime role for this client; the arena REST API is
+- MC-Contract has no runtime role for this client; the arena REST API is
   defined inside MatchCoreArena-Server (see 0002 consequences).
 
 ## Consequences

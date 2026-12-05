@@ -119,5 +119,5 @@ jspm_packages/
 # Wails build
 build/bin/
 frontend/dist/
-HA-Contract
+MC-Contract
 .trae

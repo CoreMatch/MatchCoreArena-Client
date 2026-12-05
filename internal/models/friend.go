@@ -2,7 +2,7 @@ package models
 
 import "time"
 
-// Friend 好友关系（服务端契约 Friend schema：uid 基，HA-Contract
+// Friend 好友关系（服务端契约 Friend schema：uid 基，MC-Contract
 // matchcorearena-business.yaml）。
 type Friend struct {
 	ID        int64     `json:"id"`

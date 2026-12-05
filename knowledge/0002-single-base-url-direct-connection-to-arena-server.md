@@ -45,7 +45,7 @@ every client endpoint above matches a route registered in the server's
   `MCA_SERVER_URL` environment variable applies; otherwise the built-in
   default. All other fields come from the file when present.
 - The arena REST API itself is defined inside MatchCoreArena-Server, not in
-  HA-Contract (HA-Contract's documented scope covers HRPAuth, HASkinLib,
+  MC-Contract (MC-Contract's documented scope covers HRPAuth, HASkinLib,
   WinnerProxy, Cascade, etc.). This entry documents internal client
   behavior only; it does not define that API.
 - Limitation: endpoint paths are hard-coded in five Go service files; there

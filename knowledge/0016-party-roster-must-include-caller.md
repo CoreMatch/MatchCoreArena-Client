@@ -30,7 +30,7 @@ or change the contract/server.
   UUID is invalid (`partySelfRequired`) or when self plus other members total
   fewer than two players (`partyTooSmall`; the server requires >= 2). Solo
   queueing (no party) keeps its previous behavior.
-- No Go binding, server endpoint, or HA-Contract change is required; the fix
+- No Go binding, server endpoint, or MC-Contract change is required; the fix
   is a UI-side, contract-compatible roster construction.
 
 ## Consequences
