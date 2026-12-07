@@ -58,6 +58,7 @@ const en = {
     partyDuplicate: 'This member is already in the party.',
     findMatch: 'Find Match',
     joining: 'Joining…',
+    rejoinFailed: 'Could not start Minecraft for this BedWars match.',
     joinError: "Couldn't join the queue. Check the details and try again.",
     leaveError: "Couldn't cancel the queue. Try again.",
     cancelQueue: 'Cancel Queue',

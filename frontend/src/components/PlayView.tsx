@@ -23,6 +23,7 @@ import {
   LeaveMatchmaking,
   GetMyMatches,
   PrepareHandoff,
+  RejoinBedWars,
   GetHandoffStatus,
 } from '../../wailsjs/go/main/App';
 import { t } from '../i18n';
@@ -63,6 +64,9 @@ interface MatchmakingStatusView {
   in_queue: boolean;
   queue_entry?: QueueEntryView;
   recent_groups: FormedGroupView[];
+  bedwars_rooms?: boolean;
+  bedwars_group_id?: number;
+  active_assignment?: { group_id: number };
   // Global queue busyness (contract v1.7.0, display-only).
   queue_stats?: QueueStatsView;
 }
@@ -193,6 +197,10 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
 
   // Match handoff (INTEROP-SPEC v1 sender side): started automatically once
   // a cycle settles; never carries credentials.
+  const [bedWarsRooms, setBedWarsRooms] = useState(false);
+  const [joinableGroup, setJoinableGroup] = useState<number | null>(null);
+  const rejoinPending = useRef(false);
+  const [rejoining, setRejoining] = useState(false);
   const [handoff, setHandoff] = useState<HandoffStatus | null>(null);
   const [copied, setCopied] = useState(false);
   const [copiedJoin, setCopiedJoin] = useState(false);
@@ -268,6 +276,23 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     // state machine.
     setQueueStats(status.queue_stats ?? null);
 
+    setBedWarsRooms(status.bedwars_rooms === true);
+    setJoinableGroup(status.active_assignment?.group_id ?? null);
+    if (status.bedwars_rooms) {
+      if (status.bedwars_group_id) {
+        setPhase('in_match');
+      } else if (status.in_queue) {
+        setQueueEntry(status.queue_entry ?? null);
+        setPhase('queued');
+      } else if (current === 'in_match') {
+        setPhase('idle');
+        refreshRecent();
+      } else if (current === 'queued') {
+        setPhase('expired');
+      }
+      return;
+    }
+
     if (current === 'queued') {
       setQueueEntry(status.queue_entry ?? null);
       const freshGroup = (status.recent_groups ?? []).find(
@@ -289,11 +314,11 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     } else if (current === 'in_match') {
       await checkSettlement();
     }
-  }, [checkSettlement]);
+  }, [checkSettlement, refreshRecent]);
 
   // Poll while a cycle is active; tick the wait timer while queued.
   useEffect(() => {
-    if (phase !== 'queued' && phase !== 'found' && phase !== 'in_match') {
+    if (!bedWarsRooms && phase !== 'queued' && phase !== 'found' && phase !== 'in_match') {
       return;
     }
     // First tick deferred out of the render → effect synchronous path
@@ -306,7 +331,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
       clearInterval(pollHandle);
       clearInterval(tickHandle);
     };
-  }, [phase, poll]);
+  }, [bedWarsRooms, phase, poll]);
 
   // Restore an interrupted cycle (app restart while queued) and load the
   // recent-matches list.
@@ -320,6 +345,12 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
         const status = (resp?.data ?? resp) as MatchmakingStatusView;
         baselineGroupIds.current = new Set((status.recent_groups ?? []).map((g) => g.group_id));
         setQueueStats(status.queue_stats ?? null);
+        setBedWarsRooms(status.bedwars_rooms === true);
+        setJoinableGroup(status.active_assignment?.group_id ?? null);
+        if (status.bedwars_group_id) {
+          setPhase('in_match');
+          return;
+        }
         if (status.in_queue) {
           await snapshotMatches();
           setQueueEntry(status.queue_entry ?? null);
@@ -423,11 +454,11 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
   // join_target (when present) takes precedence over the local fallback
   // configuration — the Go side applies that precedence.
   useEffect(() => {
-    if (phase === 'settled' && settledMatch && handoffStartedFor.current !== settledMatch.id) {
+    if (!bedWarsRooms && phase === 'settled' && settledMatch && handoffStartedFor.current !== settledMatch.id) {
       handoffStartedFor.current = settledMatch.id;
       startHandoff(settledMatch, activeGroup?.join_target);
     }
-  }, [phase, settledMatch, activeGroup, startHandoff]);
+  }, [bedWarsRooms, phase, settledMatch, activeGroup, startHandoff]);
 
   // Poll transient handoff states until delivery settles.
   useEffect(() => {
@@ -444,6 +475,32 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     }, HANDOFF_POLL_MS);
     return () => clearInterval(handle);
   }, [handoff?.state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rejoinBedWars = async () => {
+    if (!joinableGroup || rejoinPending.current) return;
+    rejoinPending.current = true;
+    setError(null);
+    setErrorDetail(null);
+    setRejoining(true);
+    try {
+      let result = (await authFetch(() => RejoinBedWars(joinableGroup))) as HandoffStatus;
+      while (result.state === 'delivering' || result.state === 'waiting_receiver') {
+        await new Promise(resolve => setTimeout(resolve, HANDOFF_POLL_MS));
+        result = (await GetHandoffStatus()) as HandoffStatus;
+      }
+      if (result.state !== 'delivered') {
+        const address = result.host && result.port ? ` (${result.host}:${result.port})` : '';
+        throw new Error((result.detail ?? result.state) + address);
+      }
+    } catch (err: unknown) {
+      setError(msg.play.rejoinFailed);
+      setErrorDetail(err instanceof Error ? err.message : String(err));
+      void poll();
+    } finally {
+      rejoinPending.current = false;
+      setRejoining(false);
+    }
+  };
 
   const copyJoinAddress = async () => {
     if (!handoff?.host || !handoff?.port) return;
@@ -590,7 +647,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
         <h2 className="mb-6 text-2xl font-bold text-ink">{msg.play.queueCardTitle}</h2>
 
         {/* Phase indicator: one glance tells where the cycle stands */}
-        {stepIndex >= 0 && (
+        {stepIndex >= 0 && !(bedWarsRooms && phase === 'in_match') && (
           <div className="mb-8">
             <Stepper steps={stepLabels} active={stepIndex} icons={stepIcons} />
           </div>
@@ -782,7 +839,13 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
           </div>
         )}
 
-        {(phase === 'found' || phase === 'in_match') && activeGroup && (
+        {bedWarsRooms && joinableGroup && (
+          <Button variant="primary" size="lg" disabled={rejoining} onClick={rejoinBedWars}>
+            rejoin in
+          </Button>
+        )}
+
+        {!bedWarsRooms && (phase === 'found' || phase === 'in_match') && activeGroup && (
           <div className="space-y-6">
             <div
               className={`text-display font-bold tracking-tight ${
@@ -862,7 +925,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
           </div>
         )}
 
-        {phase === 'settled' && settledMatch && (
+        {!bedWarsRooms && phase === 'settled' && settledMatch && (
           <div className="space-y-6">
             <div className="flex items-center gap-3">
               <Asset id="icon-check" size={30} className="text-ok" />

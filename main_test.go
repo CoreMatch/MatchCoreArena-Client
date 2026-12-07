@@ -34,7 +34,7 @@ func TestAppBoundSurfaceIsReadOnly(t *testing.T) {
 		// GetRankingTiers: display-only tier ladder (contract v1.7.0),
 		// pure read of server configuration; no settlement semantics.
 		"GetRankingTiers": {},
-		"GetMatch": {}, "GetMyMatches": {},
+		"GetMatch":        {}, "GetMyMatches": {},
 		// Player's own matchmaking queue operations (no match-data writes)
 		"JoinMatchmaking": {}, "LeaveMatchmaking": {}, "GetMatchmakingStatus": {},
 		// Party invite state machine (contract 1.11.0): pre-queue consent
@@ -42,7 +42,8 @@ func TestAppBoundSurfaceIsReadOnly(t *testing.T) {
 		"InviteParty": {}, "MyPartyInvites": {},
 		"AcceptPartyInvite": {}, "RejectPartyInvite": {},
 		// Local match handoff (loopback IPC, credential-free) + local settings
-		"PrepareHandoff": {}, "GetHandoffStatus": {},
+		// RejoinBedWars reads the caller's current assignment before local handoff.
+		"PrepareHandoff": {}, "GetHandoffStatus": {}, "RejoinBedWars": {},
 		"GetGameServerConfig": {}, "SetGameServerConfig": {},
 	}
 
