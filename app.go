@@ -138,3 +138,7 @@ func (a *App) GetGameServerConfig() (interface{}, error) {
 func (a *App) SetGameServerConfig(host string, port int) error {
 	return a.handler.SetGameServerConfig(host, port)
 }
+
+func (a *App) RejoinBedWars(groupID int64) (interface{}, error) {
+	return a.handler.RejoinBedWars(groupID)
+}

@@ -93,3 +93,7 @@ export function SetToken(arg1) {
 export function VerifyTOTP(arg1, arg2) {
   return window['go']['main']['App']['VerifyTOTP'](arg1, arg2);
 }
+
+export function RejoinBedWars(arg1) {
+  return window['go']['main']['App']['RejoinBedWars'](arg1);
+}

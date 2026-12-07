@@ -46,11 +46,23 @@ type QueueStats struct {
 }
 
 // MatchmakingStatus 用户当前匹配状态（服务端契约 v1.7.0 MatchmakingStatus）。
+type RejoinAssignment struct {
+	GroupID          int64           `json:"group_id"`
+	MatchType        string          `json:"match_type"`
+	ProfileUUID      string          `json:"profile_uuid"`
+	PublicJoinTarget GroupJoinTarget `json:"public_join_target"`
+	GameVersion      string          `json:"game_version"`
+	ExpiresAt        string          `json:"expires_at"`
+}
+
 type MatchmakingStatus struct {
-	InQueue      bool          `json:"in_queue"`
-	QueueEntry   *QueueEntry   `json:"queue_entry,omitempty"`
-	RecentGroups []FormedGroup `json:"recent_groups"`
-	QueueStats   QueueStats    `json:"queue_stats"`
+	BedWarsRooms     bool              `json:"bedwars_rooms,omitempty"`
+	BedWarsGroupID   int64             `json:"bedwars_group_id,omitempty"`
+	ActiveAssignment *RejoinAssignment `json:"active_assignment,omitempty"`
+	InQueue          bool              `json:"in_queue"`
+	QueueEntry       *QueueEntry       `json:"queue_entry,omitempty"`
+	RecentGroups     []FormedGroup     `json:"recent_groups"`
+	QueueStats       QueueStats        `json:"queue_stats"`
 }
 
 // PartyInvite 组队邀请（契约 1.11.0 PartyInvite）。

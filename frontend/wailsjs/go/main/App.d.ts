@@ -46,3 +46,5 @@ export function SetGameServerConfig(arg1:string,arg2:number):Promise<void>;
 export function SetToken(arg1:string):Promise<void>;
 
 export function VerifyTOTP(arg1:string,arg2:string):Promise<any>;
+
+export function RejoinBedWars(arg1:number):Promise<any>;
