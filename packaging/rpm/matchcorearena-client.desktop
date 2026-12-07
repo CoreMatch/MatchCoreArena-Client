@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MatchCore Arena Client
+Comment=Desktop client for MatchCore Arena matchmaking
+Exec=matchcorearena-client
+Icon=applications-games
+Terminal=false
+Categories=Game;
