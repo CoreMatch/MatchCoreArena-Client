@@ -156,3 +156,21 @@ func (s *MatchmakingService) RejectInvite(id int64) (*models.PartyInvite, error)
 	}
 	return &inv, nil
 }
+
+// Rejoin verifies that the group still belongs to the currently signed-in player.
+func (s *MatchmakingService) Rejoin(groupID int64) (*models.RejoinAssignment, error) {
+	resp, err := s.api.Get(fmt.Sprintf("/api/matchmaking/rejoin/%d", groupID))
+	if err != nil {
+		return nil, err
+	}
+	var envelope struct {
+		Data models.RejoinAssignment `json:"data"`
+	}
+	if err := json.Unmarshal(resp, &envelope); err != nil {
+		return nil, err
+	}
+	if envelope.Data.GroupID != groupID || envelope.Data.ProfileUUID == "" {
+		return nil, fmt.Errorf("the server did not confirm this BedWars assignment")
+	}
+	return &envelope.Data, nil
+}

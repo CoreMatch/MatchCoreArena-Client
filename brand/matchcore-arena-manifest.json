@@ -1,0 +1,681 @@
+{
+  "id": "matchcore-arena",
+  "name": "MatchCore Arena",
+  "version": "1.0.0",
+  "updated": "2026-12-02",
+  "canonicalPath": "matchcore/MatchCoreArena-Client/brand/",
+  "canvas": 1000,
+  "grid": 20,
+  "liveArea": 800,
+  "keyline": "horizontal-rect",
+  "stroke": 72,
+  "cornerRadius": 0,
+  "symbol": {
+    "height": 480,
+    "width": 614.5
+  },
+  "wordmark": {
+    "capHeight": 240,
+    "tracking": 0.0,
+    "outlined": true,
+    "text": "ARENA"
+  },
+  "ratio": {
+    "symbolToCap": 2.0,
+    "gap": 0.5
+  },
+  "clearSpace": {
+    "unit": "capHeight",
+    "value": 1.0,
+    "minPx": 4
+  },
+  "minSize": {
+    "horizontal": 160,
+    "horizontalSmall": 96,
+    "stacked": 64,
+    "symbol": 24,
+    "favicon": 16
+  },
+  "colors": {
+    "primary": "#E94560",
+    "ink": "#0A0C10",
+    "paper": "#E9EDF3",
+    "accent": null
+  },
+  "variants": [
+    "primary-color",
+    "mono-black",
+    "reverse-white"
+  ],
+  "files": [
+    {
+      "path": "master/matchcore-arena-horizontal-master.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "sha256": "850cb2228fb35b19d60c6a714152b7811f8660a2c04d33dabfcfe224ef75583b"
+    },
+    {
+      "path": "master/matchcore-arena-stacked-master.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "sha256": "c79a296f5d78ffd38ba2f8ddd68387d21c39473e2df70cff39c61a038c1ba478"
+    },
+    {
+      "path": "master/matchcore-arena-symbol-master.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "e557e9b4ed88366e3306d9b374fb007103cf98cbde2b65ea753211f69ef272ea"
+    },
+    {
+      "path": "svg/matchcore-arena-horizontal-mono-black.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "sha256": "b6fa66ec1afe156f4eda30b2459b2c62cbcfb5af2b15073e538366fdf67b3252"
+    },
+    {
+      "path": "svg/matchcore-arena-horizontal-primary-color.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "sha256": "850cb2228fb35b19d60c6a714152b7811f8660a2c04d33dabfcfe224ef75583b"
+    },
+    {
+      "path": "svg/matchcore-arena-horizontal-reverse-white.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "sha256": "f123fbe16be3bf2487d96395421354c50ecfe5fd6d5807498135609cd7b8a59e"
+    },
+    {
+      "path": "svg/matchcore-arena-stacked-mono-black.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "sha256": "3007db8854038545ebf89c20f49e5bda2c273e96988b6c82a72fa1f9e4e08f0f"
+    },
+    {
+      "path": "svg/matchcore-arena-stacked-primary-color.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "sha256": "c79a296f5d78ffd38ba2f8ddd68387d21c39473e2df70cff39c61a038c1ba478"
+    },
+    {
+      "path": "svg/matchcore-arena-stacked-reverse-white.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "sha256": "1dc25e443f957460a9c310c57997c58c7ca8a1590b15fe49888f9179b70c24e6"
+    },
+    {
+      "path": "svg/matchcore-arena-symbol-mono-black.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "7ec4b837e1830c606fe0e7470d6a51cf4a4447fd133bf9d167a404344bec5a0e"
+    },
+    {
+      "path": "svg/matchcore-arena-symbol-primary-color.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "e557e9b4ed88366e3306d9b374fb007103cf98cbde2b65ea753211f69ef272ea"
+    },
+    {
+      "path": "svg/matchcore-arena-symbol-reverse-white.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "c4c1a54b0ae8ef048b84807e3f3347ffb51c181e0ae4343f3eb8025eabf0b552"
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-mono-black-1280.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "sha256": "94ae72ded364379554a3a0c75a77bb2d7e5d94eaf5d5570b01f68608b50ab963",
+      "size": 1280
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-mono-black-160.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "sha256": "0d270746a8fed93beb929462869429215d2b271d338cad3b45688d942b7d7c22",
+      "size": 160
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-mono-black-320.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "sha256": "f8643dd86a133fe64862293fe87c70c42d50c4d80c1c4a322a2097b2d81a2749",
+      "size": 320
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-mono-black-640.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "sha256": "1115b02294064a8880018f6dc6ef709a8b6e250805b37d1442cb446209c4f741",
+      "size": 640
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-mono-black-96.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "sha256": "41d2ce9717cf84e6410fb96e6ca11852920f4fbf310c505bcad3decfd560b445",
+      "size": 96
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-primary-color-1280.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "sha256": "bc96a60773db7dce0633f8ed3e3b9ed89bcf26f12236ddd71bc1f6f5307229e5",
+      "size": 1280
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-primary-color-160.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "sha256": "ab4440a1f2dae16ca640bda404ffbc2605071d9beb195772d8f69e9014213ccf",
+      "size": 160
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-primary-color-320.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "sha256": "277dc4f91bb495d4c0089af64ed3e2a582ab1d9d4fb53334787452189b70e38a",
+      "size": 320
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-primary-color-640.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "sha256": "4dfa67465c56dab42aa736c6142987a61cd59887ba6bf88cce9be81caa16cce5",
+      "size": 640
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-primary-color-96.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "sha256": "ef07d9849758a4afeaaa8505ba2c9c3a9f472832895de000cbf7877e133e89a4",
+      "size": 96
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-reverse-white-1280.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "sha256": "06ae949583c4918217aa7b68108979c4e1ec95de83135df03fe21df86466ab90",
+      "size": 1280
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-reverse-white-160.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "sha256": "acad79df142c2514f925058332e773c46e0eba68bf9279891ed0844c6d70857b",
+      "size": 160
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-reverse-white-320.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "sha256": "232f1c1e8725c7e1c6df22fbf9bdd8e351eaa37c6ac766510fff2b3138309b83",
+      "size": 320
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-reverse-white-640.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "sha256": "9ba85b996502011639ea471b35c95c832ec51e0ae7fc55ec3fe56f3f8438c1aa",
+      "size": 640
+    },
+    {
+      "path": "png/matchcore-arena-horizontal-reverse-white-96.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "sha256": "ef7c4306c44bac7edbc7428bbee85a913847d41c7cacb06d6062b6f6b6874007",
+      "size": 96
+    },
+    {
+      "path": "png/matchcore-arena-stacked-mono-black-192.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "sha256": "661019235ab270ec409d471f0c7deb77842e835e35dba88cbefbfc1b885a1938",
+      "size": 192
+    },
+    {
+      "path": "png/matchcore-arena-stacked-mono-black-384.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "sha256": "6653f2d773ae4b190e667f4589bdcca3f4fc7d4c390ba6c433b07710948e44ae",
+      "size": 384
+    },
+    {
+      "path": "png/matchcore-arena-stacked-mono-black-64.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "sha256": "92f14836a5a10e4e02a4d6ba6bd2eb8e6698e2fb7700e0f5ea76b19223604d34",
+      "size": 64
+    },
+    {
+      "path": "png/matchcore-arena-stacked-mono-black-768.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "sha256": "ca723768fd09194eaf936bf082efb7f001238a665e4683407164364989496ecd",
+      "size": 768
+    },
+    {
+      "path": "png/matchcore-arena-stacked-mono-black-96.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "sha256": "df95bd6ab8d8556ca4ef99ef65bf6927a96f4b5e311066d6df607aea88060b5d",
+      "size": 96
+    },
+    {
+      "path": "png/matchcore-arena-stacked-primary-color-192.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "sha256": "0da81aea115a484d5e58a454e7a4dd5b98b3689b52eb8817daadf3a85b0b8153",
+      "size": 192
+    },
+    {
+      "path": "png/matchcore-arena-stacked-primary-color-384.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "sha256": "51d15f49074b34da930ef75b6d52860468935d12f5b035d15ca928332f2d8316",
+      "size": 384
+    },
+    {
+      "path": "png/matchcore-arena-stacked-primary-color-64.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "sha256": "3f29109d23955c16a5f13d0cb1a41be1a13e127ce1ec2483f36c64d19423e118",
+      "size": 64
+    },
+    {
+      "path": "png/matchcore-arena-stacked-primary-color-768.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "sha256": "13539eab53fbad9b1fafce96a40a81fd7fe2d8ab7045d3132e99fe8f368538f0",
+      "size": 768
+    },
+    {
+      "path": "png/matchcore-arena-stacked-primary-color-96.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "sha256": "cc95d38bb0008418a5678db6723b2d578f398e8e6e718a9c2caa601e08c1a3cb",
+      "size": 96
+    },
+    {
+      "path": "png/matchcore-arena-stacked-reverse-white-192.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "sha256": "b604421f9272bca2326710217fe42291ed621407b1d31bcb10cc83cb6ff58798",
+      "size": 192
+    },
+    {
+      "path": "png/matchcore-arena-stacked-reverse-white-384.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "sha256": "66c6cd140ee57c9828175e7c304de2606f84fc86812a5a140168db50e8d2cf30",
+      "size": 384
+    },
+    {
+      "path": "png/matchcore-arena-stacked-reverse-white-64.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "sha256": "30b4dd36273a1c4eba3210188814ec384b0c9072f0496f595248b62d06976e4d",
+      "size": 64
+    },
+    {
+      "path": "png/matchcore-arena-stacked-reverse-white-768.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "sha256": "61e3c5778669f9be0abd244a85d49139f5446cec0c29e1e289d9cdd6cb3aba34",
+      "size": 768
+    },
+    {
+      "path": "png/matchcore-arena-stacked-reverse-white-96.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "sha256": "e6d4ec158293f392c92b1f444cb9b529ca229746bc876152086efe0a4556b175",
+      "size": 96
+    },
+    {
+      "path": "png/matchcore-arena-symbol-mono-black-1024.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "871d3a54367504626cbedff6d542e3017ad0f614109f89a5b9bf513638d487a1",
+      "size": 1024
+    },
+    {
+      "path": "png/matchcore-arena-symbol-mono-black-128.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "eb84351147cfca16a6ba17646c1b24f1c39db2923624ddf8719ccbdd35bda3d3",
+      "size": 128
+    },
+    {
+      "path": "png/matchcore-arena-symbol-mono-black-16.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "be0177e6e23c1a5eb16b5496394c87e02e2d6432a790b6ad52cd88b007895571",
+      "size": 16
+    },
+    {
+      "path": "png/matchcore-arena-symbol-mono-black-24.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "39107b7be8c8fa0beb4c4acac17d9b4a35b1f75ad38744d9d81b15b677429ebf",
+      "size": 24
+    },
+    {
+      "path": "png/matchcore-arena-symbol-mono-black-256.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "c381cfed25469361ea00de6e74bf95a1b04953f78e10152d3114dce95743041e",
+      "size": 256
+    },
+    {
+      "path": "png/matchcore-arena-symbol-mono-black-32.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "f99c935218d1af13ec35b6de0c1ca4ea01f826772166da9d06f85b6da6971d82",
+      "size": 32
+    },
+    {
+      "path": "png/matchcore-arena-symbol-mono-black-48.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "6c0089cfaf64545ad0e1994804fafc2d0178a634e00eb55308fa862590a420b6",
+      "size": 48
+    },
+    {
+      "path": "png/matchcore-arena-symbol-mono-black-512.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "e747760caa6addcf8ef769c2b25958bbd9dc2b4d725a08ab7dc05278e83113a5",
+      "size": 512
+    },
+    {
+      "path": "png/matchcore-arena-symbol-mono-black-64.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "sha256": "f4ae26af7d837f3249aa5626196fa293c6099d592b938e68260da766dcf05b4b",
+      "size": 64
+    },
+    {
+      "path": "png/matchcore-arena-symbol-primary-color-1024.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "6eeeef01d6f9cc7b657661e6b3b35d0967c7fe245869c91c7c8b43f94f52b1d3",
+      "size": 1024
+    },
+    {
+      "path": "png/matchcore-arena-symbol-primary-color-128.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "572e18d4ae4bdedf11a84d26afdc025bac240ca60a39367d4f353d36fccef975",
+      "size": 128
+    },
+    {
+      "path": "png/matchcore-arena-symbol-primary-color-16.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "0bf12e2b7106be0473a253764ae8ecb305581028e31df703504cc65fd7e36031",
+      "size": 16
+    },
+    {
+      "path": "png/matchcore-arena-symbol-primary-color-24.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "28ef210e764c19d87568a81cb845d3d545b84b31657c8be67236d84c6a9db947",
+      "size": 24
+    },
+    {
+      "path": "png/matchcore-arena-symbol-primary-color-256.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "64f40d44874abe0162de4ee5c384d2f151d242508bc65828cb29f7bbb9499ac8",
+      "size": 256
+    },
+    {
+      "path": "png/matchcore-arena-symbol-primary-color-32.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "052d032ce61cf8076c74bbcf8595a882e98c18d99714e6b6015549bcd94d1905",
+      "size": 32
+    },
+    {
+      "path": "png/matchcore-arena-symbol-primary-color-48.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "72dafa3138d099b1a85db3998edb443701d5cf88e9123b7e828e7e9099227f53",
+      "size": 48
+    },
+    {
+      "path": "png/matchcore-arena-symbol-primary-color-512.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "3d928809ee31c3c4225bbbcf8b57f9b0f17e036ce36b3bfc1ca41db76d03b55a",
+      "size": 512
+    },
+    {
+      "path": "png/matchcore-arena-symbol-primary-color-64.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "db48a3e7991968a21c50b3abe453cfe852c08c7e45552d92f9ed964ec37fa7fd",
+      "size": 64
+    },
+    {
+      "path": "png/matchcore-arena-symbol-reverse-white-1024.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "3b57a95068b0b51a0b9f02c4760928656096b65b809801f70b90820d1bbf1f5a",
+      "size": 1024
+    },
+    {
+      "path": "png/matchcore-arena-symbol-reverse-white-128.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "47cc2225fca02334f74e58ce4f88cb6e2b53f8253bc0a49500141492ec4072ec",
+      "size": 128
+    },
+    {
+      "path": "png/matchcore-arena-symbol-reverse-white-16.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "fea676c7b6a504647fcac33cbd39db5dcb8ee31051579a8fad994f91ef50919c",
+      "size": 16
+    },
+    {
+      "path": "png/matchcore-arena-symbol-reverse-white-24.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "15adcc245035692c95a88d802eae46cc58f2561bc12b96f574315479a8aed4e1",
+      "size": 24
+    },
+    {
+      "path": "png/matchcore-arena-symbol-reverse-white-256.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "070084f10745c4ec5b38148c4d5ce880afb77f3b1607297f6b6292d17a371c95",
+      "size": 256
+    },
+    {
+      "path": "png/matchcore-arena-symbol-reverse-white-32.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "7b70f0ee54aa991463ac3138434f9a08e6aed4782b3237fb1dcde97780c6b42a",
+      "size": 32
+    },
+    {
+      "path": "png/matchcore-arena-symbol-reverse-white-48.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "c58efb81dd4cd4b6f8b19bea06f7dd3c2d0cd9191bb076b8e1dc55411f88a401",
+      "size": 48
+    },
+    {
+      "path": "png/matchcore-arena-symbol-reverse-white-512.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "50d62d972e8ff5cc4165057708a9bc9bb8615eb82243a333001e68e488974cd1",
+      "size": 512
+    },
+    {
+      "path": "png/matchcore-arena-symbol-reverse-white-64.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "sha256": "ffb577ff7ae17e6a615818e0298b7ff686a91436129514e82f5ac913ee8a52f1",
+      "size": 64
+    },
+    {
+      "path": "favicon/favicon.ico",
+      "type": "ico",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "5d6330553597d64e7ac2a4fecd28209fe7d6310c06d0b0b46acccb52f92df119"
+    },
+    {
+      "path": "favicon/matchcore-arena-appicon-180.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "aefc096e50dcbec1836a72fe596ad92b3d9310f3c3f34ea44debf28b4dc65ced",
+      "size": 180
+    },
+    {
+      "path": "favicon/matchcore-arena-maskable-192.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "e5bbb1a10804e6b1875f0d65112b4ebd5d28f2f0510feaf0ee5994849a3d8255",
+      "size": 192
+    },
+    {
+      "path": "favicon/matchcore-arena-maskable-512.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "1ca46f98cfca77f499893fd79f67cb543949bbf37db280ff1b360c75bbce22f2",
+      "size": 512
+    },
+    {
+      "path": "print/matchcore-arena-horizontal-primary-color.eps",
+      "type": "eps",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "sha256": "c0ae81d545caecad1e8bfbc1bdef68231d698d3ecdf9b98b6fc21c5d7c48c893"
+    },
+    {
+      "path": "print/matchcore-arena-horizontal-primary-color.pdf",
+      "type": "pdf",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "sha256": "621a8730ec107a263bebd9b151e369d4ea3f467a3b1e4677a7895fb9a3ecf00c"
+    },
+    {
+      "path": "print/matchcore-arena-symbol-primary-color.eps",
+      "type": "eps",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "1fa439fb6ccfcaec9f78909056b2ab489da9e06a7083f27c8740343c33de899b"
+    },
+    {
+      "path": "print/matchcore-arena-symbol-primary-color.pdf",
+      "type": "pdf",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "sha256": "c6cc32ab75e39f2fa334efdb154585ef03b2548f223af79505aebc9a3d15104a"
+    }
+  ],
+  "deprecated": false,
+  "owners": {
+    "product": "MatchCore Arena",
+    "design": "Arena brand track (this session)",
+    "brand": "Pending",
+    "legal": "Pending"
+  },
+  "approvals": [
+    {
+      "date": "2026-12-02",
+      "role": "design",
+      "result": "self-checked"
+    },
+    {
+      "date": "2026-12-02",
+      "role": "brand",
+      "result": "pending"
+    },
+    {
+      "date": "2026-12-02",
+      "role": "legal",
+      "result": "pending"
+    }
+  ],
+  "brandArchitecture": {
+    "parent": "MatchCore (org track)",
+    "child": "MatchCore Arena",
+    "wordmarkScope": "ARENA",
+    "note": "Mother brand MatchCore is carried by the org identity; side by side the two read as MatchCore Arena."
+  }
+}

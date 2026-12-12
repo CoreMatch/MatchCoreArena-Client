@@ -25,7 +25,7 @@ Record the following verified inventory:
    code-signing would need a certificate the project does not have, and the
    tag-triggered workflow run still has not executed.
 2. **Friend endpoints now answer with real data (resolved 2026-11-12).**
-   The server shipped the real friend/team implementation (HA-Contract
+   The server shipped the real friend/team implementation (MC-Contract
    1.14.0; MatchCoreArena-Server knowledge 0010 "friend-and-team-endpoints").
    The FriendList UI already parses the unified envelope and Friend shape
    (pinned by `internal/services/services_test.go`), so it receives real

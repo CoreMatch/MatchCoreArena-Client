@@ -216,3 +216,18 @@ func (h *AppHandler) currentGameServer() interop.GameServer {
 	defer h.cfgMu.Unlock()
 	return interop.GameServer{Host: h.config.GameServerHost, Port: h.config.GameServerPort}
 }
+
+func (h *AppHandler) RejoinBedWars(groupID int64) (interface{}, error) {
+	if h.interop == nil {
+		return nil, fmt.Errorf("match handoff is unavailable on this system")
+	}
+	entry, err := h.matchmaking.Rejoin(groupID)
+	if err != nil {
+		return nil, err
+	}
+	return h.interop.PrepareHandoff(interop.MatchInfo{
+		GroupID: entry.GroupID, MatchType: entry.MatchType, ProfileUUID: entry.ProfileUUID,
+		ServerHost: entry.PublicJoinTarget.Host, ServerPort: entry.PublicJoinTarget.Port,
+		GameVersion: entry.GameVersion, ExpiresAt: entry.ExpiresAt,
+	}), nil
+}

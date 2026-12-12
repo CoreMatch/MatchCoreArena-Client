@@ -36,7 +36,7 @@ The three backend enhancement items recorded below on 2026-11-06 are all
 delivered and consumed — nothing pending remains from that list:
 
 1. **Tier ladder** — the server ships tier display config
-   (HA-Contract MCA 1.7.0, Server `52bfb26` "display unblock"), and the
+   (MC-Contract MCA 1.7.0, Server `52bfb26` "display unblock"), and the
    rank card renders the progress bar with "{pts} pts to {tier}" plus a
    "Top tier" state (`frontend/src/i18n` `rankCard.toNextTemplate` /
    `rankCard.topTier`, `RankCard.tsx`).

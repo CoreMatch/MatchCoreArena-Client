@@ -18,7 +18,7 @@ MatchCoreArena Client is a desktop companion for players who want to queue, foll
 ## Learn more
 
 - [Armorial Wiki](https://wiki.mcnb.dev/) — ecosystem documentation
-- [Armorial Contract](https://github.com/CoreMatch/HA-Contract) — interface contracts
+- [Armorial Contract](https://github.com/CoreMatch/MC-Contract) — interface contracts
 - [MatchCore Portal](https://mcnb.dev/) — Arena overview
 - [SamuelClient](https://github.com/CoreMatch/SamuelClient) — launcher and match handoff
 - [Armorial](https://auth.mcnb.dev/) — account services

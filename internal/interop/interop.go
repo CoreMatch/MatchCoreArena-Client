@@ -38,6 +38,7 @@ import (
 const (
 	// ProtocolVersion is the supported INTEROP-SPEC major version.
 	ProtocolVersion = 1
+	bedWarsVersion  = 2
 
 	receiverDiscoveryFile = "samuel-client.json"
 	senderDiscoveryFile   = "mca-client.json"
@@ -67,6 +68,7 @@ const (
 
 // DiscoveryFile is the schema shared by samuel-client.json / mca-client.json.
 type DiscoveryFile struct {
+	BedWarsLaunch   bool   `json:"bedwars_launch,omitempty"`
 	App             string `json:"app"`
 	ProtocolVersion int    `json:"protocol_version"`
 	PID             int    `json:"pid"`
@@ -77,17 +79,20 @@ type DiscoveryFile struct {
 
 // JoinTarget is where the receiver launches the game into.
 type JoinTarget struct {
-	Host string `json:"host"`
-	Port int    `json:"port"`
+	Host        string `json:"host"`
+	Port        int    `json:"port"`
+	GameVersion string `json:"game_version,omitempty"`
 }
 
 // HandoffMatch is the match summary carried by the payload. It never
 // contains credentials or tokens (INTEROP-SPEC §5 credential firewall).
 type HandoffMatch struct {
-	MatchID    string     `json:"match_id"`
-	Mode       string     `json:"mode"`
-	MapName    string     `json:"map_name,omitempty"`
-	JoinTarget JoinTarget `json:"join_target"`
+	GroupID     int64      `json:"group_id,omitempty"`
+	ProfileUUID string     `json:"profile_uuid,omitempty"`
+	MatchID     string     `json:"match_id"`
+	Mode        string     `json:"mode"`
+	MapName     string     `json:"map_name,omitempty"`
+	JoinTarget  JoinTarget `json:"join_target"`
 }
 
 // HandoffPayload is the INTEROP-SPEC v1 payload.
@@ -116,11 +121,15 @@ type Status struct {
 // the formed group (contract v1.6.0); they take precedence over the local
 // fallback configuration. Empty values mean "server provided nothing".
 type MatchInfo struct {
-	MatchID    int64
-	MatchType  string
-	MapName    string
-	ServerHost string
-	ServerPort int
+	GroupID     int64
+	ProfileUUID string
+	GameVersion string
+	ExpiresAt   string
+	MatchID     int64
+	MatchType   string
+	MapName     string
+	ServerHost  string
+	ServerPort  int
 }
 
 // GameServer is the player-configured join target.
@@ -203,13 +212,29 @@ func (m *Manager) Stop() {
 // PrepareHandoff assembles the payload for a settled match and starts
 // delivery. It returns the initial status.
 func (m *Manager) PrepareHandoff(info MatchInfo) Status {
+	matchID := info.handoffMatchID()
 	m.mu.Lock()
+	if m.status.State == StateDelivering || m.status.State == StateWaitingReceiver {
+		status := m.status
+		m.mu.Unlock()
+		if status.MatchID != matchID {
+			return Status{State: StateBusy, MatchID: matchID, Detail: "another handoff is still being delivered"}
+		}
+		return status
+	}
 	m.pending = nil
-	m.status = Status{State: StateDelivering, MatchID: fmt.Sprintf("m-%d", info.MatchID)}
+	m.status = Status{State: StateDelivering, MatchID: matchID}
 	m.mu.Unlock()
 
 	go m.deliver(info)
 	return m.Status()
+}
+
+func (info MatchInfo) handoffMatchID() string {
+	if info.GroupID > 0 {
+		return fmt.Sprintf("g-%d", info.GroupID)
+	}
+	return fmt.Sprintf("m-%d", info.MatchID)
 }
 
 // RetryHandoff re-attempts delivery of the stored match info (e.g. after the
@@ -231,7 +256,7 @@ func (m *Manager) Status() Status {
 // degradation (missing_config).
 func (m *Manager) deliver(info MatchInfo) {
 	srv := GameServer{Host: info.ServerHost, Port: info.ServerPort}
-	if !validHost(srv.Host) || srv.Port < 1 || srv.Port > 65535 {
+	if info.GroupID == 0 && (!validHost(srv.Host) || srv.Port < 1 || srv.Port > 65535) {
 		// The server did not provide a (usable) join target for this
 		// match — fall back to the locally configured address.
 		srv = m.gameSrv()
@@ -239,25 +264,41 @@ func (m *Manager) deliver(info MatchInfo) {
 	if !validHost(srv.Host) || srv.Port < 1 || srv.Port > 65535 {
 		m.setStatus(Status{
 			State:   StateMissingConfig,
-			MatchID: fmt.Sprintf("m-%d", info.MatchID),
-			Detail:  "no game server address from the arena server or the local settings",
+			MatchID: info.handoffMatchID(),
+			Detail:  "no valid game server address",
 		})
 		return
 	}
 
+	now := time.Now()
+	version, expires := ProtocolVersion, now.Add(handoffTTL)
+	matchID := info.handoffMatchID()
+	if info.GroupID > 0 {
+		version = bedWarsVersion
+		deadline, err := time.Parse(time.RFC3339, info.ExpiresAt)
+		if err != nil || !deadline.After(now) {
+			m.setStatus(Status{State: StateError, MatchID: matchID, Detail: "BedWars assignment expired"})
+			return
+		}
+		if deadline.Before(expires) {
+			expires = deadline
+		}
+	}
 	reachable := dialReachable(srv.Host, srv.Port)
 
 	payload := &HandoffPayload{
-		Version:   ProtocolVersion,
+		Version:   version,
 		HandoffID: newUUID(),
 		Nonce:     newUUID(),
-		CreatedAt: time.Now().Format(time.RFC3339),
-		ExpiresAt: time.Now().Add(handoffTTL).Format(time.RFC3339),
+		CreatedAt: now.Format(time.RFC3339),
+		ExpiresAt: expires.Format(time.RFC3339),
 		Match: HandoffMatch{
-			MatchID:    fmt.Sprintf("m-%d", info.MatchID),
-			Mode:       info.MatchType,
-			MapName:    truncate(info.MapName, 64),
-			JoinTarget: JoinTarget{Host: srv.Host, Port: srv.Port},
+			MatchID:     matchID,
+			GroupID:     info.GroupID,
+			ProfileUUID: info.ProfileUUID,
+			Mode:        info.MatchType,
+			MapName:     truncate(info.MapName, 64),
+			JoinTarget:  JoinTarget{Host: srv.Host, Port: srv.Port, GameVersion: info.GameVersion},
 		},
 	}
 
@@ -283,7 +324,7 @@ func (m *Manager) deliver(info MatchInfo) {
 	}
 
 	// Flow B: wake the receiver via the deep link, then keep retrying.
-	if err := openDeepLink(payload.HandoffID); err != nil {
+	if err := openDeepLink(payload.HandoffID, payload.Version); err != nil {
 		m.setStatus(Status{
 			State: StateNoReceiver, HandoffID: payload.HandoffID, MatchID: payload.Match.MatchID,
 			Host: srv.Host, Port: srv.Port, GameReachable: reachable,
@@ -299,6 +340,9 @@ func (m *Manager) deliver(info MatchInfo) {
 	})
 
 	deadline := time.Now().Add(retryWindow)
+	if expires.Before(deadline) {
+		deadline = expires
+	}
 	for time.Now().Before(deadline) {
 		time.Sleep(retryInterval)
 
@@ -341,6 +385,9 @@ func (m *Manager) tryPush(payload *HandoffPayload) (string, string) {
 		return StateVersionMismatch, fmt.Sprintf(
 			"SamuelClient speaks protocol version %d, this client supports %d — update the out-of-date app",
 			disc.ProtocolVersion, ProtocolVersion)
+	}
+	if payload.Version == bedWarsVersion && !disc.BedWarsLaunch {
+		return StateVersionMismatch, "update Samuel Client to use BedWars rejoin"
 	}
 
 	body, err := json.Marshal(payload)
@@ -430,6 +477,7 @@ func (m *Manager) writeDiscovery(port int) error {
 	}
 	disc := DiscoveryFile{
 		App:             "mca-client",
+		BedWarsLaunch:   true,
 		ProtocolVersion: ProtocolVersion,
 		PID:             os.Getpid(),
 		Port:            port,
@@ -489,8 +537,8 @@ func pidAlive(pid int) bool {
 	return p.Signal(signalZero()) == nil
 }
 
-func openDeepLink(handoffID string) error {
-	url := fmt.Sprintf("%s://join?handoff_id=%s&v=%d", deepLinkScheme, handoffID, ProtocolVersion)
+func openDeepLink(handoffID string, version int) error {
+	url := fmt.Sprintf("%s://join?handoff_id=%s&v=%d", deepLinkScheme, handoffID, version)
 	if runtime.GOOS != "linux" {
 		// Deep-link registration is a documented gap on Windows/macOS
 		// (INTEROP-SPEC §10); degrade to manual join.
