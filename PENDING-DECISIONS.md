@@ -6,7 +6,16 @@ Each item proceeds with a conservative default until decided. Mirrored by
 
 ## Open
 
-(none)
+1. **Deep-link platform gap on Windows / macOS** (registered 2026-12-14, Phase G
+   discretion) — the handoff sender still implements `openDeepLink` Linux-only
+   (`xdg-open`; see `knowledge/0012-match-handoff-sender-interop-spec-v1.md` and
+   `INTEROP-SPEC.md` §10). On Windows/macOS cold-start wake-up is missing; the
+   blast radius is limited because the receiving side (SamuelClient) keeps a warm
+   loopback path and a documented manual fallback. No code change was made in this
+   unattended pass: the repo checkout carries concurrent doc edits, and sender-side
+   registry/URL-scheme registration needs real Windows/macOS verification this
+   environment cannot provide. The gap stays documented here; whether to schedule
+   the implementation is the author's call.
 
 ## Resolved (2026-11-08, leftover-cleanup batch)
 
