@@ -23,6 +23,10 @@ MatchCoreArena Client is a desktop companion for players who want to queue, foll
 - [SamuelClient](https://github.com/CoreMatch/SamuelClient) — launcher and match handoff
 - [Armorial](https://auth.mcnb.dev/) — account services
 
+## Build from source
+
+Start with the [usage and development guide](USAGE.md). It covers the pinned Wails toolchain, the `ha-ui` submodule, and the frontend and Go build steps.
+
 ## Availability
 
 The project is distributed from source; no GitHub releases or installers are currently published. Published-binary and cross-platform availability are not claimed.

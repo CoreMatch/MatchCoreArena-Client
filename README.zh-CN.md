@@ -23,6 +23,10 @@ MatchCoreArena Client 是面向玩家的桌面搭档，用于排队、查看竞�
 - [SamuelClient](https://github.com/CoreMatch/SamuelClient) — 启动器与对局交接
 - [Armorial](https://auth.mcnb.dev/) — 账号服务
 
+## 从源码构建
+
+参阅[使用与开发指南](USAGE.md)，按其中的 Wails 版本、`ha-ui` 子模块和前后端构建步骤操作。
+
 ## 可用性
 
 本项目目前通过源码分发，尚未发布 GitHub Release 或安装包；不宣称已有发布二进制，也不宣称可跨平台使用。

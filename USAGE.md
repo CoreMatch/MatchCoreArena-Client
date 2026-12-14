@@ -2,15 +2,7 @@
 
 ## Quick Start
 
-1. **Start the application**:
-   ```bash
-   ./start.sh
-   ```
-   Or manually:
-   ```bash
-   wails dev
-   ```
-
+1. **Start the application.** Follow the [development setup](#development-setup), then run `wails dev` from the repository root. For a packaged local build, run `wails build`.
 2. **Login**:
    - Enter your email and password
    - If TOTP is enabled, enter the 6-digit code from your authenticator app
@@ -20,7 +12,7 @@
    - **Career**: Browse your recorded match history (read-only)
    - **Rankings**: View leaderboards and your rank card
    - **Friends**: View your friend list (read-only)
-   - **Settings**: Account data, language, about
+   - **Settings**: Account data, game-server fallback and about. The interface currently uses English.
 
 > The client never writes match data: match reporting is operated through
 > the maintenance panel (MatchCoreArena-MaintenanceView) and the game-side
@@ -38,7 +30,7 @@
 - Queue solo or as a party (member UUID roster; the party queues and settles together)
 - Queue cycle: In Queue (wait timer, cancel) → Match Found → In Match → Results In
 - When the result is reported, the recorded match id links straight into Career detail
-- The settled match is handed off to SamuelClient automatically (loopback channel, no credentials). The game server address comes from the arena server (`join_target`); the Settings → Game Server values are only an optional fallback. When no address is available at all you get a copyable host:port to join manually
+- The settled match is handed off to SamuelClient automatically (loopback channel, no credentials). The game server address comes from the arena server (`join_target`); the Settings → Game Server values are only an optional fallback. If handoff fails and an address is available, copy the displayed host and port to join manually. If neither address source is configured, set the fallback first.
 
 ### Career
 - Paginated list of your recorded matches (time, mode, map, winner, duration)
@@ -87,19 +79,13 @@ Highest first:
 
 All other options come from the config file when present, falling back to their defaults.
 
-## Keyboard Shortcuts
-
-- **Ctrl+R / Cmd+R**: Refresh current view
-- **Ctrl+Q / Cmd+Q**: Quit application
-- **Escape**: Close dialogs
-
 ## Troubleshooting
 
 ### Application won't start
-1. Ensure Go 1.26+ is installed
-2. Ensure Node.js 18+ is installed
-3. Run `go mod tidy` to install Go dependencies
-4. Run `cd frontend && npm install` to install frontend dependencies
+1. Check the Go version in [go.mod](go.mod) and the Node.js version in the [build workflow](.github/workflows/build.yml). The maintained checkout uses Go 1.26.10 and Node.js 22 in CI.
+2. Check that the Wails executable installed for this checkout is on `PATH`.
+3. On Linux, install the GTK 3 and WebKitGTK 4.1 development dependencies used by the [desktop build workflow](.github/workflows/build.yml).
+4. Run the submodule, dependency, and frontend build steps under [Development setup](#development-setup).
 
 ### Cannot connect to server
 1. Check that the MatchCoreArena server is running
@@ -112,11 +98,24 @@ All other options come from the config file when present, falling back to their 
 3. Ensure your account is not locked
 
 ### Build errors
-1. Clean build artifacts: `make clean`
-2. Reinstall dependencies: `make install`
-3. Run type checking: `make typecheck`
+1. Restore the pinned submodule and reinstall its dependencies and the frontend dependencies using the setup commands.
+2. Run `make typecheck` for frontend type errors, then `make build-frontend` before the Go checks.
 
 ## Development
+
+### Development setup
+
+Initialize the design-system submodule and install the dependencies recorded by the checkout.
+
+```bash
+git submodule update --init --recursive
+wails_version="$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+go install "github.com/wailsapp/wails/v2/cmd/wails@$wails_version"
+(cd ha-ui && npm ci)
+(cd frontend && npm ci && npm run build)
+```
+
+The Go application embeds `frontend/dist`. Build the frontend before running the Go tests on a fresh checkout.
 
 ### Running in Development Mode
 ```bash
