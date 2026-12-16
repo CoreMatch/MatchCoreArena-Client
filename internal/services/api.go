@@ -85,6 +85,10 @@ func (p *APISession) post(ctx context.Context, endpoint string, body any) ([]byt
 }
 
 func (p *APISession) rwRequest(ctx context.Context, method, endpoint string, body any) ([]byte, error) {
+	return p.rwRequestWithHeaders(ctx, method, endpoint, body, nil)
+}
+
+func (p *APISession) rwRequestWithHeaders(ctx context.Context, method, endpoint string, body any, headers *http.Header) ([]byte, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	stop := context.AfterFunc(p.ctx, cancel)
@@ -92,14 +96,14 @@ func (p *APISession) rwRequest(ctx context.Context, method, endpoint string, bod
 	if err := p.ctx.Err(); err != nil {
 		return nil, err
 	}
-	raw, err := p.api.makeRequestWithClient(ctx, method, endpoint, body, p.api.rwClient, p.token, 64<<10)
+	raw, err := p.api.makeRequest(ctx, method, endpoint, body, p.api.rwClient, p.token, 64<<10, headers)
 	if sessionErr := p.ctx.Err(); sessionErr != nil {
 		return nil, sessionErr
 	}
 	return raw, err
 }
 
-func (s *APIService) makeRequest(method, endpoint string, body interface{}) ([]byte, error) {
+func (s *APIService) makeAuthenticatedRequest(method, endpoint string, body interface{}) ([]byte, error) {
 	token := ""
 	if session := s.CurrentSession(); session != nil {
 		token = session.token
@@ -114,6 +118,13 @@ func (s *APIService) makeRequestWithClient(
 	client *http.Client,
 	token string,
 	maxResponseBytes int64,
+) ([]byte, error) {
+	return s.makeRequest(ctx, method, endpoint, body, client, token, maxResponseBytes, nil)
+}
+
+func (s *APIService) makeRequest(
+	ctx context.Context, method, endpoint string, body any, client *http.Client,
+	token string, maxResponseBytes int64, headers *http.Header,
 ) ([]byte, error) {
 	url := strings.TrimRight(s.baseURL, "/") + "/" + strings.TrimLeft(endpoint, "/")
 
@@ -157,12 +168,15 @@ func (s *APIService) makeRequestWithClient(
 	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(respBody))
 	}
+	if headers != nil {
+		*headers = resp.Header
+	}
 
 	return respBody, nil
 }
 
 func (s *APIService) Get(endpoint string) ([]byte, error) {
-	return s.makeRequest("GET", endpoint, nil)
+	return s.makeAuthenticatedRequest("GET", endpoint, nil)
 }
 
 // GetPublic performs a bounded anonymous read. It deliberately never forwards
@@ -176,11 +190,11 @@ func (s *APIService) GetPublicContext(ctx context.Context, endpoint string, maxR
 }
 
 func (s *APIService) Post(endpoint string, body interface{}) ([]byte, error) {
-	return s.makeRequest("POST", endpoint, body)
+	return s.makeAuthenticatedRequest("POST", endpoint, body)
 }
 
 // Delete 仅用于玩家自己的排队操作（离开匹配队列）；对局数据写接口
 // 不经过本客户端（见 knowledge 0010/0011）。
 func (s *APIService) Delete(endpoint string) ([]byte, error) {
-	return s.makeRequest("DELETE", endpoint, nil)
+	return s.makeAuthenticatedRequest("DELETE", endpoint, nil)
 }

@@ -26,10 +26,14 @@ func (h *AppHandler) bindingFlow(pin *services.RWSession) *rwlaunch.BindingFlow 
 	return &rwlaunch.BindingFlow{
 		Lookup: pin.BindingStatus, Decide: pin.DecideBinding, Cancel: pin.CancelPendingBinding,
 		Ask: func(ctx context.Context, status models.RWBindingStatus) bool {
-			uid, err := pin.AccountUID(ctx)
-			if err != nil {
-				h.emitRWBinding("rw:binding-result", "account-unavailable")
-				return false
+			uid := status.AccountUID
+			if uid == 0 {
+				var err error
+				uid, err = pin.AccountUID(ctx)
+				if err != nil {
+					h.emitRWBinding("rw:binding-result", "account-unavailable")
+					return false
+				}
 			}
 			prompt := &rwConsentPrompt{ctx: ctx, id: rand.Text(), uid: strconv.FormatInt(uid, 10),
 				status: status, answer: make(chan bool, 1)}

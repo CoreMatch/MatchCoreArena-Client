@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/http"
 	"regexp"
 	"slices"
 	"strconv"
@@ -158,9 +159,10 @@ func (s *RWSession) BindingStatus(ctx context.Context, attemptID, launchID strin
 	if !validRWOpaque(attemptID) || !validRWOpaque(launchID) {
 		return nil, fmt.Errorf("invalid RW binding lookup")
 	}
-	raw, err := s.session.post(ctx, "/api/rw/bindings/status", map[string]string{
+	var headers http.Header
+	raw, err := s.session.rwRequestWithHeaders(ctx, "POST", "/api/rw/bindings/status", map[string]string{
 		"attempt_id": attemptID, "launch_id": launchID,
-	})
+	}, &headers)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read RW binding status: %w", err)
 	}
@@ -174,6 +176,11 @@ func (s *RWSession) BindingStatus(ctx context.Context, attemptID, launchID strin
 	var status models.RWBindingStatus
 	if err := json.Unmarshal(envelope.Data, &status); err != nil || !validRWBindingStatus(status) {
 		return nil, fmt.Errorf("invalid RW binding status data")
+	}
+	if status.State == "pending" {
+		if uid, err := strconv.ParseInt(headers.Get("X-Arena-Account-UID"), 10, 64); err == nil && uid > 0 {
+			status.AccountUID = uid
+		}
 	}
 	return &status, nil
 }

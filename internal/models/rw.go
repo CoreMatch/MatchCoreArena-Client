@@ -19,6 +19,7 @@ type RWLobbySnapshot struct {
 }
 
 type RWBindingStatus struct {
+	AccountUID  int64     `json:"-"`
 	State       string    `json:"state"`
 	ExpiresAt   time.Time `json:"expires_at,omitempty"`
 	IdentityRef string    `json:"identity_ref,omitempty"`

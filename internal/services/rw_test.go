@@ -13,6 +13,31 @@ import (
 	"MatchCoreArena-Client/internal/models"
 )
 
+func TestRWBindingAccountFromPendingStatusWithoutProfile(t *testing.T) {
+	const opaque = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/rw/bindings/status" || r.Header.Get("Authorization") != "Bearer pinned" {
+			t.Errorf("unexpected account lookup: %s", r.URL.Path)
+		}
+		w.Header().Set("X-Arena-Account-UID", "9223372036854775807")
+		_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "data": map[string]any{
+			"state": "pending", "expires_at": time.Now().Add(time.Minute), "identity_ref": "ABCD",
+			"game_name": "Pilot", "lobby_label": "Arena",
+		}})
+	}))
+	defer server.Close()
+	api := NewAPIService(server.URL)
+	api.SetToken("pinned")
+	pin, err := NewRWService(api).PinSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, err := pin.BindingStatus(t.Context(), opaque, opaque)
+	if err != nil || status.AccountUID != 9223372036854775807 {
+		t.Fatalf("pending account was not read independently of profile: %v, %v", status, err)
+	}
+}
+
 func TestRWRevokedCredentialCanOnlyCancelWithoutRedirect(t *testing.T) {
 	const opaque = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 	called := make(chan struct{}, 2)
