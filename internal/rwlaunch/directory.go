@@ -20,14 +20,17 @@ const (
 
 type lobbyReader func(context.Context) (*models.RWLobbySnapshot, error)
 
-// serveDirectory handles the anonymous refresh operation for one authenticated
-// game. No other operation is dispatched until admission handlers are wired.
-func (p *enhancedProcess) serveDirectory(list lobbyReader) error {
+type approveConnection func(context.Context, string, string, string, models.RWLobby, string) error
+
+// serveChannel handles requests for one authenticated launch. approve must
+// belong to the same pinned login as the process context.
+func (p *enhancedProcess) serveChannel(list lobbyReader, approve approveConnection) error {
 	ctx := p.ctx
 	defer p.channel.Close()
 	stop := context.AfterFunc(ctx, func() { p.channel.Close() })
 	defer stop()
 	seen := make(map[string]struct{})
+	admission := launchAdmission{attempts: make(map[string]launchAttempt)}
 	for {
 		fields, deadline, err := nextRequest(p.channel)
 		if errors.Is(err, io.EOF) || ctx.Err() != nil {
@@ -37,17 +40,46 @@ func (p *enhancedProcess) serveDirectory(list lobbyReader) error {
 			return err
 		}
 		var id string
-		if len(fields) != 3 || !isControlType(fields, "lobbies.read") ||
-			json.Unmarshal(fields["request_id"], &id) != nil || !validCorrelation(id) {
+		if json.Unmarshal(fields["request_id"], &id) != nil || !validCorrelation(id) {
 			return errControlFrame
 		}
 		if _, exists := seen[id]; exists || len(seen) >= maxRequestIDs {
 			return errControlFrame
 		}
 		seen[id] = struct{}{}
-		if err := respondWithDirectory(ctx, p.channel, deadline, id, list); err != nil {
+		if err := p.dispatch(ctx, deadline, id, fields, list, approve, &admission); err != nil {
 			return err
 		}
+	}
+}
+
+func (p *enhancedProcess) dispatch(ctx context.Context, deadline time.Time, id string,
+	fields map[string]json.RawMessage, list lobbyReader, approve approveConnection, state *launchAdmission,
+) error {
+	call, cancel := context.WithDeadline(ctx, deadline)
+	defer cancel()
+	switch {
+	case len(fields) == 3 && isControlType(fields, "lobbies.read"):
+		snapshot, err := respondWithDirectory(call, p.channel, id, list)
+		state.snapshot = snapshot
+		return err
+	case approve != nil && isControlType(fields, "connection.approve"):
+		request, err := readApproval(fields)
+		if err != nil {
+			return err
+		}
+		code := state.approve(call, p.launchID, request, approve)
+		if call.Err() != nil {
+			return call.Err()
+		}
+		return writeResult(p.channel, "connection.result", id, code)
+	case approve != nil && isControlType(fields, "game.status"):
+		if err := state.recordStatus(fields); err != nil {
+			return err
+		}
+		return writeResult(p.channel, "game.status.result", id, "")
+	default:
+		return errControlFrame
 	}
 }
 
@@ -75,21 +107,25 @@ func validCorrelation(id string) bool {
 	return err == nil && len(decoded) == 32
 }
 
-func respondWithDirectory(ctx context.Context, conn net.Conn, deadline time.Time, id string, list lobbyReader) error {
-	call, cancel := context.WithDeadline(ctx, deadline)
-	defer cancel()
+func respondWithDirectory(call context.Context, conn net.Conn, id string, list lobbyReader) (*models.RWLobbySnapshot, error) {
 	snapshot, err := list(call)
-	if err := call.Err(); err != nil {
-		return err
+	if call.Err() != nil {
+		return nil, call.Err()
 	}
 	response := map[string]any{"v": 1, "type": "lobbies.result", "request_id": id}
 	if err == nil && snapshot != nil {
 		response["data"] = snapshot
 		if err := writeControlFrame(conn, response); !errors.Is(err, errControlFrame) {
-			return err
+			return snapshot, err
 		}
-		delete(response, "data")
 	}
-	response["error"] = "rw_dependency_unavailable"
+	return nil, writeResult(conn, "lobbies.result", id, "rw_dependency_unavailable")
+}
+
+func writeResult(conn net.Conn, kind, id, code string) error {
+	response := map[string]any{"v": 1, "type": kind, "request_id": id}
+	if code != "" {
+		response["error"] = code
+	}
 	return writeControlFrame(conn, response)
 }

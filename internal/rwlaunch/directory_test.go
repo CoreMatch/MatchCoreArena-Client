@@ -19,7 +19,7 @@ func TestDirectoryRefreshAndReplay(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		calls := 0
-		done <- p.serveDirectory(func(ctx context.Context) (*models.RWLobbySnapshot, error) {
+		done <- p.serveChannel(func(ctx context.Context) (*models.RWLobbySnapshot, error) {
 			calls++
 			if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > directoryBudget {
 				return nil, errors.New("missing directory deadline")
@@ -28,7 +28,7 @@ func TestDirectoryRefreshAndReplay(t *testing.T) {
 				return nil, errors.New("private dependency failure")
 			}
 			return &models.RWLobbySnapshot{Lobbies: []models.RWLobby{}}, nil
-		})
+		}, nil)
 	}()
 
 	request := map[string]any{"v": 1, "type": "lobbies.read"}
@@ -75,11 +75,11 @@ func TestDirectoryReadCancelledWithLaunch(t *testing.T) {
 	started := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
-		done <- p.serveDirectory(func(ctx context.Context) (*models.RWLobbySnapshot, error) {
+		done <- p.serveChannel(func(ctx context.Context) (*models.RWLobbySnapshot, error) {
 			close(started)
 			<-ctx.Done()
 			return nil, ctx.Err()
-		})
+		}, nil)
 	}()
 	if err := writeControlFrame(peer, map[string]any{
 		"v": 1, "type": "lobbies.read", "request_id": newCorrelation(),
