@@ -47,6 +47,7 @@ func (i Installation) StartOriginal() (*GameProcess, error) {
 
 type enhancedProcess struct {
 	*GameProcess
+	ctx      context.Context
 	channel  net.Conn
 	launchID string
 }
@@ -100,5 +101,5 @@ func startEnhanced(session context.Context, cmd *exec.Cmd, sessionCurrent func()
 		return nil, errNotReady
 	}
 	ready = true
-	return &enhancedProcess{GameProcess: game, channel: channel, launchID: bootstrap.LaunchID()}, nil
+	return &enhancedProcess{GameProcess: game, ctx: ctx, channel: channel, launchID: bootstrap.LaunchID()}, nil
 }

@@ -23,6 +23,7 @@ const (
 )
 
 var errAuthentication = errors.New("RW launch channel authentication failed")
+var errControlFrame = errors.New("invalid RW control frame")
 
 type Bootstrap struct {
 	ctx      context.Context
@@ -142,8 +143,12 @@ func (c *launchConn) Close() error {
 
 func writeControlFrame(w io.Writer, fields map[string]any) error {
 	payload, err := json.Marshal(fields)
-	if err != nil || len(payload) == 0 || len(payload) > maxControlFrame {
-		return errors.New("invalid RW control frame")
+	limit := maxControlFrame
+	if fields["type"] == "lobbies.result" {
+		limit = 65536
+	}
+	if err != nil || len(payload) == 0 || len(payload) > limit {
+		return errControlFrame
 	}
 	frame := binary.BigEndian.AppendUint32(nil, uint32(len(payload)))
 	frame = append(frame, payload...)
@@ -152,55 +157,59 @@ func writeControlFrame(w io.Writer, fields map[string]any) error {
 }
 
 func readAuthentication(r io.Reader) (id, secret string, err error) {
+	fields, err := readControlObject(r)
+	if err != nil || len(fields) != 4 || !isControlType(fields, "launch.authenticate") ||
+		json.Unmarshal(fields["launch_id"], &id) != nil ||
+		json.Unmarshal(fields["secret"], &secret) != nil ||
+		len(id) != 43 || len(secret) != 43 {
+		return "", "", errAuthentication
+	}
+	return id, secret, nil
+}
+
+func isControlType(fields map[string]json.RawMessage, expected string) bool {
+	var version int
+	var kind string
+	return json.Unmarshal(fields["v"], &version) == nil && version == 1 &&
+		json.Unmarshal(fields["type"], &kind) == nil && kind == expected
+}
+
+func readControlObject(r io.Reader) (map[string]json.RawMessage, error) {
 	var header [4]byte
 	if _, err := io.ReadFull(r, header[:]); err != nil {
-		return "", "", errAuthentication
+		return nil, err
 	}
 	length := binary.BigEndian.Uint32(header[:])
 	if length == 0 || length > maxControlFrame {
-		return "", "", errAuthentication
+		return nil, errControlFrame
 	}
 	payload := make([]byte, length)
 	if _, err := io.ReadFull(r, payload); err != nil || !utf8.Valid(payload) {
-		return "", "", errAuthentication
+		return nil, errControlFrame
 	}
 
 	d := json.NewDecoder(bytes.NewReader(payload))
 	if tok, err := d.Token(); err != nil || tok != json.Delim('{') {
-		return "", "", errAuthentication
+		return nil, errControlFrame
 	}
-	seen := make(map[string]bool, 4)
-	var version int
-	var kind string
+	fields := make(map[string]json.RawMessage)
 	for d.More() {
 		tok, err := d.Token()
 		key, ok := tok.(string)
-		if err != nil || !ok || seen[key] {
-			return "", "", errAuthentication
+		if err != nil || !ok || fields[key] != nil {
+			return nil, errControlFrame
 		}
-		seen[key] = true
-		switch key {
-		case "v":
-			err = d.Decode(&version)
-		case "type":
-			err = d.Decode(&kind)
-		case "launch_id":
-			err = d.Decode(&id)
-		case "secret":
-			err = d.Decode(&secret)
-		default:
-			return "", "", errAuthentication
+		var value json.RawMessage
+		if err := d.Decode(&value); err != nil {
+			return nil, errControlFrame
 		}
-		if err != nil {
-			return "", "", errAuthentication
-		}
+		fields[key] = value
 	}
 	if tok, err := d.Token(); err != nil || tok != json.Delim('}') {
-		return "", "", errAuthentication
+		return nil, errControlFrame
 	}
-	if _, err := d.Token(); err != io.EOF || len(seen) != 4 || version != 1 ||
-		kind != "launch.authenticate" || len(id) != 43 || len(secret) != 43 {
-		return "", "", errAuthentication
+	if _, err := d.Token(); err != io.EOF {
+		return nil, errControlFrame
 	}
-	return id, secret, nil
+	return fields, nil
 }

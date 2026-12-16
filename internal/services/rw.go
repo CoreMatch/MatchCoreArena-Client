@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -38,7 +39,11 @@ func NewRWService(api *APIService) *RWService {
 }
 
 func (s *RWService) ListLobbies() (*models.RWLobbySnapshot, error) {
-	raw, err := s.api.GetPublic(rwDirectoryPath, rwDirectoryMaxBytes)
+	return s.ListLobbiesContext(context.Background())
+}
+
+func (s *RWService) ListLobbiesContext(ctx context.Context) (*models.RWLobbySnapshot, error) {
+	raw, err := s.api.GetPublicContext(ctx, rwDirectoryPath, rwDirectoryMaxBytes)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read RW lobby directory: %w", err)
 	}

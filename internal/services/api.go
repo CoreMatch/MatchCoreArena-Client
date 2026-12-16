@@ -2,6 +2,7 @@ package services
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -33,14 +34,11 @@ func (s *APIService) SetToken(token string) {
 }
 
 func (s *APIService) makeRequest(method, endpoint string, body interface{}) ([]byte, error) {
-	return s.makeRequestWithClient(method, endpoint, body, s.httpClient, true, 0)
-}
-
-func (s *APIService) makePublicRequest(method, endpoint string, body interface{}, maxResponseBytes int64) ([]byte, error) {
-	return s.makeRequestWithClient(method, endpoint, body, s.publicClient, false, maxResponseBytes)
+	return s.makeRequestWithClient(context.Background(), method, endpoint, body, s.httpClient, true, 0)
 }
 
 func (s *APIService) makeRequestWithClient(
+	ctx context.Context,
 	method, endpoint string,
 	body interface{},
 	client *http.Client,
@@ -58,7 +56,7 @@ func (s *APIService) makeRequestWithClient(
 		reqBody = bytes.NewBuffer(jsonBody)
 	}
 
-	req, err := http.NewRequest(method, url, reqBody)
+	req, err := http.NewRequestWithContext(ctx, method, url, reqBody)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
@@ -100,7 +98,11 @@ func (s *APIService) Get(endpoint string) ([]byte, error) {
 // GetPublic performs a bounded anonymous read. It deliberately never forwards
 // the active user's bearer token.
 func (s *APIService) GetPublic(endpoint string, maxResponseBytes int64) ([]byte, error) {
-	return s.makePublicRequest("GET", endpoint, nil, maxResponseBytes)
+	return s.GetPublicContext(context.Background(), endpoint, maxResponseBytes)
+}
+
+func (s *APIService) GetPublicContext(ctx context.Context, endpoint string, maxResponseBytes int64) ([]byte, error) {
+	return s.makeRequestWithClient(ctx, "GET", endpoint, nil, s.publicClient, false, maxResponseBytes)
 }
 
 func (s *APIService) Post(endpoint string, body interface{}) ([]byte, error) {
