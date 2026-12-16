@@ -10,6 +10,7 @@ import RankingView from './components/RankingView';
 import PlayView from './components/PlayView';
 import SettingsView from './components/SettingsView';
 import MyMatchesView from './components/MyMatchesView';
+import RWLauncher from './components/RWLauncher';
 import type { UserProfile } from './types';
 
 interface NavItem {
@@ -103,7 +104,12 @@ export default function App() {
 
   const renderContent = () => {
     if (!isLoggedIn) {
-      return <LoginView onLoginSuccess={handleLoginSuccess} />;
+      return (
+        <>
+          <LoginView onLoginSuccess={handleLoginSuccess} />
+          <div className="mx-auto mb-8 max-w-lg"><RWLauncher signedIn={false} /></div>
+        </>
+      );
     }
 
     switch (selectedView) {

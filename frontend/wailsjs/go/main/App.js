@@ -38,6 +38,10 @@ export function GetMyRanking(arg1, arg2) {
   return window['go']['main']['App']['GetMyRanking'](arg1, arg2);
 }
 
+export function GetRWLaunchSettings() {
+  return window['go']['main']['App']['GetRWLaunchSettings']();
+}
+
 export function GetRWLobbies() {
   return window['go']['main']['App']['GetRWLobbies']();
 }
@@ -56,6 +60,10 @@ export function InviteParty(arg1, arg2) {
 
 export function JoinMatchmaking(arg1, arg2) {
   return window['go']['main']['App']['JoinMatchmaking'](arg1, arg2);
+}
+
+export function LaunchRW(arg1) {
+  return window['go']['main']['App']['LaunchRW'](arg1);
 }
 
 export function LeaveMatchmaking() {
@@ -88,6 +96,10 @@ export function RejectPartyInvite(arg1) {
 
 export function RejoinBedWars(arg1) {
   return window['go']['main']['App']['RejoinBedWars'](arg1);
+}
+
+export function SelectRWGameDirectory() {
+  return window['go']['main']['App']['SelectRWGameDirectory']();
 }
 
 export function SetGameServerConfig(arg1, arg2) {

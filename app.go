@@ -28,6 +28,7 @@ func (a *App) startup(ctx context.Context) {
 
 // shutdown is called when the app exits.
 func (a *App) shutdown(ctx context.Context) {
+	a.handler.SetToken("")
 	a.handler.StopInterop()
 }
 
@@ -101,6 +102,18 @@ func (a *App) GetMatchmakingStatus() (interface{}, error) {
 
 func (a *App) GetRWLobbies() (interface{}, error) {
 	return a.handler.GetRWLobbies()
+}
+
+func (a *App) GetRWLaunchSettings() map[string]any {
+	return a.handler.GetRWLaunchSettings()
+}
+
+func (a *App) SelectRWGameDirectory() (string, error) {
+	return a.handler.SelectRWGameDirectory()
+}
+
+func (a *App) LaunchRW(enhanced bool) error {
+	return a.handler.LaunchRW(enhanced)
 }
 
 // Party invite state machine (contract 1.11.0) — the consent gate that must

@@ -36,6 +36,8 @@ func TestAppBoundSurfaceIsReadOnly(t *testing.T) {
 		"GetRankingTiers": {},
 		"GetMatch":        {}, "GetMyMatches": {},
 		"GetRWLobbies": {},
+		// Local RW settings and process launch; credentials and grants stay in Go.
+		"GetRWLaunchSettings": {}, "SelectRWGameDirectory": {}, "LaunchRW": {},
 		// Player's own matchmaking queue operations (no match-data writes)
 		"JoinMatchmaking": {}, "LeaveMatchmaking": {}, "GetMatchmakingStatus": {},
 		// Party invite state machine (contract 1.11.0): pre-queue consent

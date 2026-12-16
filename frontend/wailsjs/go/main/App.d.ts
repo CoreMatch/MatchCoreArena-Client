@@ -19,6 +19,8 @@ export function GetMyMatches(arg1:number,arg2:number):Promise<any>;
 
 export function GetMyRanking(arg1:string,arg2:number):Promise<any>;
 
+export function GetRWLaunchSettings():Promise<Record<string, any>>;
+
 export function GetRWLobbies():Promise<any>;
 
 export function GetRankingTiers():Promise<any>;
@@ -28,6 +30,8 @@ export function GetTopRankings(arg1:string,arg2:number,arg3:number):Promise<any>
 export function InviteParty(arg1:string,arg2:Array<string>):Promise<any>;
 
 export function JoinMatchmaking(arg1:string,arg2:Array<string>):Promise<any>;
+
+export function LaunchRW(arg1:boolean):Promise<void>;
 
 export function LeaveMatchmaking():Promise<void>;
 
@@ -44,6 +48,8 @@ export function RefreshToken(arg1:string):Promise<any>;
 export function RejectPartyInvite(arg1:number):Promise<any>;
 
 export function RejoinBedWars(arg1:number):Promise<any>;
+
+export function SelectRWGameDirectory():Promise<string>;
 
 export function SetGameServerConfig(arg1:string,arg2:number):Promise<void>;
 

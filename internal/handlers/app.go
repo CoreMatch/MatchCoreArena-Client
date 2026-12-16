@@ -3,6 +3,7 @@ package handlers
 import (
 	"MatchCoreArena-Client/internal/config"
 	"MatchCoreArena-Client/internal/interop"
+	"MatchCoreArena-Client/internal/rwlaunch"
 	"MatchCoreArena-Client/internal/services"
 	"context"
 	"fmt"
@@ -21,6 +22,8 @@ type AppHandler struct {
 	match       *services.MatchService
 	matchmaking *services.MatchmakingService
 	rw          *services.RWService
+	rwMu        sync.Mutex
+	rwProcess   *rwlaunch.GameProcess
 	interop     *interop.Manager
 }
 
