@@ -24,6 +24,8 @@ type AppHandler struct {
 	rw          *services.RWService
 	rwMu        sync.Mutex
 	rwProcess   *rwlaunch.GameProcess
+	rwConsentMu sync.Mutex
+	rwConsent   *rwConsentPrompt
 	interop     *interop.Manager
 }
 

@@ -50,6 +50,35 @@ func (s *RWService) PinSession() (*RWSession, error) {
 
 func (s *RWSession) Context() context.Context { return s.session.Context() }
 
+func (s *RWSession) AccountUID(ctx context.Context) (int64, error) {
+	raw, err := s.session.rwRequest(ctx, "GET", "/api/users/me", nil)
+	if err != nil {
+		return 0, fmt.Errorf("could not verify the Arena account")
+	}
+	var response struct {
+		Success bool `json:"success"`
+		Data    struct {
+			UID int64 `json:"uid"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(raw, &response) != nil || !response.Success || response.Data.UID <= 0 {
+		return 0, fmt.Errorf("could not verify the Arena account")
+	}
+	return response.Data.UID, nil
+}
+
+// CancelPendingBinding can use the revoked launch credential solely for
+// best-effort cancellation. It never follows a redirect or confirms a claim.
+func (s *RWSession) CancelPendingBinding(ctx context.Context, attemptID, launchID string) {
+	if !validRWOpaque(attemptID) || !validRWOpaque(launchID) {
+		return
+	}
+	pin := s.session
+	_, _ = pin.api.makeRequestWithClient(ctx, "POST", "/api/rw/bindings/decision", map[string]string{
+		"attempt_id": attemptID, "launch_id": launchID, "decision": "cancel",
+	}, pin.api.rwClient, pin.token, 64<<10)
+}
+
 func NewRWService(api *APIService) *RWService {
 	return &RWService{api: api}
 }

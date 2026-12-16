@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -10,6 +11,30 @@ import (
 	"MatchCoreArena-Client/internal/config"
 	"MatchCoreArena-Client/internal/services"
 )
+
+func TestRWBindingAnswerIsLocalAndSingleUse(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	prompt := &rwConsentPrompt{ctx: ctx, id: "current", answer: make(chan bool, 1)}
+	h := &AppHandler{rwConsent: prompt}
+	if err := h.AnswerRWBindingPrompt("old", true); err == nil {
+		t.Fatal("stale dialog could confirm the current prompt")
+	}
+	if err := h.AnswerRWBindingPrompt("current", false); err != nil {
+		t.Fatal(err)
+	}
+	if <-prompt.answer || h.GetRWBindingPrompt() != nil {
+		t.Fatal("cancel did not consume the prompt")
+	}
+	if err := h.AnswerRWBindingPrompt("current", true); err == nil {
+		t.Fatal("consumed prompt could be answered again")
+	}
+	h.rwConsent = &rwConsentPrompt{ctx: ctx, id: "next", answer: make(chan bool, 1)}
+	cancel()
+	if err := h.AnswerRWBindingPrompt("next", true); err == nil {
+		t.Fatal("revoked launch could confirm a binding")
+	}
+}
 
 func TestRWLaunchDefaultsToOriginal(t *testing.T) {
 	if runtime.GOOS != "linux" {

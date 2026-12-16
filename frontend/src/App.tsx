@@ -11,6 +11,7 @@ import PlayView from './components/PlayView';
 import SettingsView from './components/SettingsView';
 import MyMatchesView from './components/MyMatchesView';
 import RWLauncher from './components/RWLauncher';
+import RWBindingConsent from './components/RWBindingConsent';
 import type { UserProfile } from './types';
 
 interface NavItem {
@@ -141,6 +142,7 @@ export default function App() {
 
   return (
     <div className="flex h-screen bg-base text-ink">
+      {isLoggedIn && <RWBindingConsent />}
       {/* Persistent sidebar */}
       {isLoggedIn && (
         <aside className="fixed inset-y-0 left-0 z-10 flex w-64 flex-col border-r border-edge bg-panel">

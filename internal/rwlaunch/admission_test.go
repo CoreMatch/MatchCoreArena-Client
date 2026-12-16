@@ -17,6 +17,15 @@ func TestLaunchChannelApprovalAndTransfer(t *testing.T) {
 	peer.SetDeadline(time.Now().Add(5 * time.Second))
 	p := &enhancedProcess{ctx: t.Context(), channel: server, launchID: newCorrelation()}
 	lobby := models.RWLobby{ID: "mca-a", Host: "arena.example.invalid", Port: 5123}
+	type observedBinding struct {
+		ctx             context.Context
+		attempt, launch string
+		lobby           models.RWLobby
+	}
+	binding := make(chan observedBinding, 1)
+	p.binding = func(ctx context.Context, attempt, launch string, selected models.RWLobby) {
+		binding <- observedBinding{ctx, attempt, launch, selected}
+	}
 	initial, transfer, challenge := newCorrelation(), newCorrelation(), newCorrelation()
 	type approval struct {
 		attempt, challenge, launch, previous string
@@ -88,12 +97,38 @@ func TestLaunchChannelApprovalAndTransfer(t *testing.T) {
 	if len(calls) != 0 {
 		t.Fatal("rejected request reached server approval")
 	}
+	exchange(map[string]any{"type": "game.status", "attempt_id": initial, "state": "disconnected"},
+		"game.status.result", "")
+	exchange(map[string]any{"type": "game.status", "attempt_id": transfer, "state": "connected"},
+		"game.status.result", "")
+	exchange(map[string]any{"type": "game.status", "attempt_id": transfer, "state": "disconnected"},
+		"game.status.result", "")
+	firstUse := newCorrelation()
+	request["attempt_id"], request["port"] = firstUse, lobby.Port
+	delete(request, "previous_attempt_id")
+	exchange(request, "connection.result", "")
+	exchange(map[string]any{"type": "game.status", "attempt_id": firstUse, "state": "connected"},
+		"game.status.result", "")
+	exchange(map[string]any{"type": "game.status", "attempt_id": firstUse, "state": "disconnected"},
+		"game.status.result", "")
+	var observed observedBinding
+	select {
+	case observed = <-binding:
+		if observed.attempt != firstUse || observed.launch != p.launchID || observed.lobby != lobby {
+			t.Fatal("consent lookup was not tied to the latest disconnected initial attempt")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("initial disconnect did not invoke consent lookup")
+	}
 	request["launch_id"] = newCorrelation()
 	if err := writeControlFrame(peer, request); err != nil {
 		t.Fatal(err)
 	}
 	if err := <-done; !errors.Is(err, errControlFrame) {
 		t.Fatalf("injected launch ID did not close the channel: %v", err)
+	}
+	if observed.ctx.Err() == nil {
+		t.Fatal("channel failure did not revoke the consent prompt")
 	}
 }
 

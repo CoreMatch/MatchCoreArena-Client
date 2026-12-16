@@ -50,6 +50,7 @@ type enhancedProcess struct {
 	ctx      context.Context
 	channel  net.Conn
 	launchID string
+	binding  bindingObserver
 }
 
 // startEnhanced is only for the command built by the Linux game launcher.

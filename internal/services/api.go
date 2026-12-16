@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -15,6 +16,7 @@ type APIService struct {
 	baseURL      string
 	httpClient   *http.Client
 	publicClient *http.Client
+	rwClient     *http.Client
 	sessionMu    sync.Mutex
 	session      *APISession
 }
@@ -36,6 +38,12 @@ func NewAPIService(baseURL string) *APIService {
 		},
 		publicClient: &http.Client{
 			Timeout: 5 * time.Second,
+		},
+		rwClient: &http.Client{
+			Timeout: 5 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
 		},
 	}
 }
@@ -73,6 +81,10 @@ func (s *APIService) CurrentSession() *APISession {
 func (p *APISession) Context() context.Context { return p.ctx }
 
 func (p *APISession) post(ctx context.Context, endpoint string, body any) ([]byte, error) {
+	return p.rwRequest(ctx, "POST", endpoint, body)
+}
+
+func (p *APISession) rwRequest(ctx context.Context, method, endpoint string, body any) ([]byte, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	stop := context.AfterFunc(p.ctx, cancel)
@@ -80,7 +92,7 @@ func (p *APISession) post(ctx context.Context, endpoint string, body any) ([]byt
 	if err := p.ctx.Err(); err != nil {
 		return nil, err
 	}
-	raw, err := p.api.makeRequestWithClient(ctx, "POST", endpoint, body, p.api.httpClient, p.token, 64<<10)
+	raw, err := p.api.makeRequestWithClient(ctx, method, endpoint, body, p.api.rwClient, p.token, 64<<10)
 	if sessionErr := p.ctx.Err(); sessionErr != nil {
 		return nil, sessionErr
 	}
@@ -103,7 +115,7 @@ func (s *APIService) makeRequestWithClient(
 	token string,
 	maxResponseBytes int64,
 ) ([]byte, error) {
-	url := fmt.Sprintf("%s%s", s.baseURL, endpoint)
+	url := strings.TrimRight(s.baseURL, "/") + "/" + strings.TrimLeft(endpoint, "/")
 
 	var reqBody io.Reader
 	if body != nil {

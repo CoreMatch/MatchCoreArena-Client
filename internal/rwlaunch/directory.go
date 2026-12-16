@@ -22,6 +22,8 @@ type lobbyReader func(context.Context) (*models.RWLobbySnapshot, error)
 
 type approveConnection func(context.Context, string, string, string, models.RWLobby, string) error
 
+type bindingObserver func(context.Context, string, string, models.RWLobby)
+
 // serveChannel handles requests for one authenticated launch. approve must
 // belong to the same pinned login as the process context.
 func (p *enhancedProcess) serveChannel(list lobbyReader, approve approveConnection) error {
@@ -31,6 +33,18 @@ func (p *enhancedProcess) serveChannel(list lobbyReader, approve approveConnecti
 	defer stop()
 	seen := make(map[string]struct{})
 	admission := launchAdmission{attempts: make(map[string]launchAttempt)}
+	stopBinding := func() {}
+	defer func() { stopBinding() }()
+	observe := func(attempt string) {
+		stopBinding()
+		if attempt == "" || p.binding == nil {
+			return
+		}
+		bindingCtx, cancel := context.WithCancel(ctx)
+		stopBinding = cancel
+		lobby := admission.attempts[attempt].lobby
+		go p.binding(bindingCtx, attempt, p.launchID, lobby)
+	}
 	for {
 		fields, deadline, err := nextRequest(p.channel)
 		if errors.Is(err, io.EOF) || ctx.Err() != nil {
@@ -47,14 +61,14 @@ func (p *enhancedProcess) serveChannel(list lobbyReader, approve approveConnecti
 			return errControlFrame
 		}
 		seen[id] = struct{}{}
-		if err := p.dispatch(ctx, deadline, id, fields, list, approve, &admission); err != nil {
+		if err := p.dispatch(ctx, deadline, id, fields, list, approve, &admission, observe); err != nil {
 			return err
 		}
 	}
 }
 
 func (p *enhancedProcess) dispatch(ctx context.Context, deadline time.Time, id string,
-	fields map[string]json.RawMessage, list lobbyReader, approve approveConnection, state *launchAdmission,
+	fields map[string]json.RawMessage, list lobbyReader, approve approveConnection, state *launchAdmission, observe func(string),
 ) error {
 	call, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
@@ -72,12 +86,22 @@ func (p *enhancedProcess) dispatch(ctx context.Context, deadline time.Time, id s
 		if call.Err() != nil {
 			return call.Err()
 		}
+		if code == "" {
+			observe("")
+		}
 		return writeResult(p.channel, "connection.result", id, code)
 	case approve != nil && isControlType(fields, "game.status"):
-		if err := state.recordStatus(fields); err != nil {
+		ended, err := state.recordStatus(fields)
+		if err != nil {
 			return err
 		}
-		return writeResult(p.channel, "game.status.result", id, "")
+		if err := writeResult(p.channel, "game.status.result", id, ""); err != nil {
+			return err
+		}
+		if ended != "" && state.current == "" {
+			observe(ended)
+		}
+		return nil
 	default:
 		return errControlFrame
 	}

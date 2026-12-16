@@ -6,6 +6,10 @@ export function AcceptPartyInvite(arg1) {
   return window['go']['main']['App']['AcceptPartyInvite'](arg1);
 }
 
+export function AnswerRWBindingPrompt(arg1, arg2) {
+  return window['go']['main']['App']['AnswerRWBindingPrompt'](arg1, arg2);
+}
+
 export function GetCurrentUser() {
   return window['go']['main']['App']['GetCurrentUser']();
 }
@@ -36,6 +40,10 @@ export function GetMyMatches(arg1, arg2) {
 
 export function GetMyRanking(arg1, arg2) {
   return window['go']['main']['App']['GetMyRanking'](arg1, arg2);
+}
+
+export function GetRWBindingPrompt() {
+  return window['go']['main']['App']['GetRWBindingPrompt']();
 }
 
 export function GetRWLaunchSettings() {

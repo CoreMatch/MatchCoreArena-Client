@@ -12,11 +12,13 @@ type launchAdmission struct {
 	snapshot *models.RWLobbySnapshot
 	attempts map[string]launchAttempt
 	current  string
+	latest   string
 }
 
 type launchAttempt struct {
-	lobby models.RWLobby
-	state string
+	lobby   models.RWLobby
+	state   string
+	initial bool
 }
 
 type approvalRequest struct {
@@ -59,7 +61,8 @@ func (a *launchAdmission) approve(ctx context.Context, launchID string, r approv
 		a.attempts[r.previous] = parent
 		a.current = ""
 	}
-	a.attempts[r.id] = launchAttempt{lobby: lobby, state: "approved"}
+	a.attempts[r.id] = launchAttempt{lobby: lobby, state: "approved", initial: r.previous == ""}
+	a.latest = r.id
 	return ""
 }
 
@@ -85,38 +88,43 @@ func (a *launchAdmission) selection(r approvalRequest) (models.RWLobby, bool) {
 	return models.RWLobby{}, false
 }
 
-func (a *launchAdmission) recordStatus(fields map[string]json.RawMessage) error {
+func (a *launchAdmission) recordStatus(fields map[string]json.RawMessage) (string, error) {
 	var state, id string
 	if json.Unmarshal(fields["state"], &state) != nil ||
 		(state != "connected" && state != "disconnected" && state != "failed") {
-		return errControlFrame
+		return "", errControlFrame
 	}
 	if len(fields) == 4 {
-		return nil
+		return "", nil
 	}
 	if len(fields) != 5 || json.Unmarshal(fields["attempt_id"], &id) != nil || !validCorrelation(id) {
-		return errControlFrame
+		return "", errControlFrame
 	}
 	attempt, known := a.attempts[id]
 	if !known && state == "failed" {
 		// Failure may precede approval; it does not establish an attempt for consent.
-		return nil
+		return "", nil
 	}
 	switch state {
 	case "connected":
 		if attempt.state != "approved" || a.current != "" {
-			return errControlFrame
+			return "", errControlFrame
 		}
 		a.current = id
 	default:
 		if attempt.state != "approved" && attempt.state != "connected" && attempt.state != "transferred" {
-			return errControlFrame
+			return "", errControlFrame
 		}
 		if a.current == id {
 			a.current = ""
 		}
 	}
+	ended := ""
+	if state == "disconnected" && a.latest == id && attempt.initial &&
+		(attempt.state == "approved" || attempt.state == "connected") {
+		ended = id
+	}
 	attempt.state = state
 	a.attempts[id] = attempt
-	return nil
+	return ended, nil
 }

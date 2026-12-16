@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -11,6 +12,37 @@ import (
 
 	"MatchCoreArena-Client/internal/models"
 )
+
+func TestRWRevokedCredentialCanOnlyCancelWithoutRedirect(t *testing.T) {
+	const opaque = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	called := make(chan struct{}, 2)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/rw/bindings/decision" || r.Header.Get("Authorization") != "Bearer original" {
+			t.Errorf("unexpected cleanup request: %s", r.URL.Path)
+		}
+		var body map[string]string
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body["decision"] != "cancel" {
+			t.Error("cleanup did not send only the cancel decision")
+		}
+		called <- struct{}{}
+		http.Redirect(w, r, "/must-not-follow", http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+	api := NewAPIService(server.URL + "/")
+	api.SetToken("original")
+	pin, err := NewRWService(api).PinSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	api.SetToken("replacement")
+	if _, err := pin.DecideBinding(context.Background(), opaque, opaque, "confirm"); err == nil {
+		t.Fatal("revoked credential could confirm")
+	}
+	pin.CancelPendingBinding(t.Context(), opaque, opaque)
+	if len(called) != 1 {
+		t.Fatal("cleanup did not make exactly one same-origin request")
+	}
+}
 
 func TestRWServiceListLobbiesIsAnonymousAndValidatesSnapshot(t *testing.T) {
 	now := time.Now().UTC()

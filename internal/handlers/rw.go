@@ -84,6 +84,7 @@ func (h *AppHandler) LaunchRW(enhanced bool) error {
 	if err != nil {
 		return err
 	}
-	h.rwProcess, err = install.StartEnhanced(pin.Context(), adapter, h.rw.ListLobbiesContext, pin.ApproveConnection)
+	h.rwProcess, err = install.StartEnhanced(pin.Context(), adapter, h.rw.ListLobbiesContext,
+		pin.ApproveConnection, h.bindingFlow(pin))
 	return err
 }

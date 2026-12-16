@@ -116,6 +116,14 @@ func (a *App) LaunchRW(enhanced bool) error {
 	return a.handler.LaunchRW(enhanced)
 }
 
+func (a *App) GetRWBindingPrompt() map[string]any {
+	return a.handler.GetRWBindingPrompt()
+}
+
+func (a *App) AnswerRWBindingPrompt(id string, confirm bool) error {
+	return a.handler.AnswerRWBindingPrompt(id, confirm)
+}
+
 // Party invite state machine (contract 1.11.0) — the consent gate that must
 // precede party queueing: all non-caller members must accept an invite from
 // the caller for the same match_type before they can be put into party_members

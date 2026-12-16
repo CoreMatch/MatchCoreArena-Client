@@ -3,6 +3,8 @@
 
 export function AcceptPartyInvite(arg1:number):Promise<any>;
 
+export function AnswerRWBindingPrompt(arg1:string,arg2:boolean):Promise<void>;
+
 export function GetCurrentUser():Promise<any>;
 
 export function GetFriends():Promise<any>;
@@ -18,6 +20,8 @@ export function GetMatchmakingStatus():Promise<any>;
 export function GetMyMatches(arg1:number,arg2:number):Promise<any>;
 
 export function GetMyRanking(arg1:string,arg2:number):Promise<any>;
+
+export function GetRWBindingPrompt():Promise<Record<string, any>>;
 
 export function GetRWLaunchSettings():Promise<Record<string, any>>;
 

@@ -92,6 +92,7 @@ func validAdapter(path string) bool {
 func (i Installation) StartEnhanced(session context.Context, adapter string,
 	list func(context.Context) (*models.RWLobbySnapshot, error),
 	approve func(context.Context, string, string, string, models.RWLobby, string) error,
+	binding *BindingFlow,
 ) (*GameProcess, error) {
 	if session.Err() != nil || list == nil || approve == nil {
 		return nil, errors.New("enhanced RW launch requires the current Arena session")
@@ -104,6 +105,7 @@ func (i Installation) StartEnhanced(session context.Context, adapter string,
 	if err != nil {
 		return nil, err
 	}
+	process.binding = binding.observe
 	go func() { _ = process.serveChannel(list, approve) }()
 	return process.GameProcess, nil
 }
