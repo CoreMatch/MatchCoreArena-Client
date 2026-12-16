@@ -1,0 +1,166 @@
+package services
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"MatchCoreArena-Client/internal/models"
+)
+
+func TestRWServiceListLobbiesIsAnonymousAndValidatesSnapshot(t *testing.T) {
+	now := time.Now().UTC()
+	snapshot := models.RWLobbySnapshot{
+		ObservedAt: now.Add(-time.Second),
+		ExpiresAt:  now.Add(14 * time.Second),
+		Lobbies: []models.RWLobby{{
+			ID: "mca-a", Label: "CoreMatch", Host: "lobby.example.net", Port: 5123,
+			Players: 3, Capacity: 10, Version: rwGameVersion,
+		}},
+	}
+	var gotAuthorization string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != rwDirectoryPath {
+			t.Errorf("unexpected directory request: %s %s", r.Method, r.URL.Path)
+		}
+		gotAuthorization = r.Header.Get("Authorization")
+		writeEnvelope(t, w, snapshot)
+	}))
+	defer server.Close()
+
+	api := NewAPIService(server.URL)
+	api.SetToken("must-not-leak")
+	got, err := NewRWService(api).ListLobbies()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotAuthorization != "" {
+		t.Fatalf("public directory received Authorization header %q", gotAuthorization)
+	}
+	if len(got.Lobbies) != 1 || got.Lobbies[0].ID != "mca-a" {
+		t.Fatalf("unexpected directory: %+v", got)
+	}
+}
+
+func TestRWServiceRejectsInvalidSnapshotsAsAWhole(t *testing.T) {
+	now := time.Now().UTC()
+	valid := models.RWLobbySnapshot{
+		ObservedAt: now.Add(-time.Second),
+		ExpiresAt:  now.Add(14 * time.Second),
+		Lobbies: []models.RWLobby{{
+			ID: "mca-a", Label: "CoreMatch", Host: "lobby.example.net", Port: 5123,
+			Players: 3, Capacity: 10, Version: rwGameVersion,
+		}},
+	}
+	tests := []struct {
+		name   string
+		mutate func(*models.RWLobbySnapshot)
+	}{
+		{"expired", func(s *models.RWLobbySnapshot) { s.ExpiresAt = now }},
+		{"future observation", func(s *models.RWLobbySnapshot) { s.ObservedAt = now.Add(time.Second) }},
+		{"wrong game version", func(s *models.RWLobbySnapshot) { s.Lobbies[0].Version++ }},
+		{"full lobby", func(s *models.RWLobbySnapshot) { s.Lobbies[0].Players = s.Lobbies[0].Capacity }},
+		{"IP endpoint", func(s *models.RWLobbySnapshot) { s.Lobbies[0].Host = "203.0.113.1" }},
+		{"ambiguous duplicate ID", func(s *models.RWLobbySnapshot) {
+			s.Lobbies = append(s.Lobbies, s.Lobbies[0])
+		}},
+		{"unsafe label", func(s *models.RWLobbySnapshot) { s.Lobbies[0].Label = "Join,now" }},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			snapshot := valid
+			snapshot.Lobbies = append([]models.RWLobby(nil), valid.Lobbies...)
+			test.mutate(&snapshot)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				writeEnvelope(t, w, snapshot)
+			}))
+			defer server.Close()
+			if _, err := NewRWService(NewAPIService(server.URL)).ListLobbies(); err == nil {
+				t.Fatal("invalid snapshot was accepted")
+			}
+		})
+	}
+}
+
+func TestPublicAPIResponseLimit(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(strings.Repeat("x", 32)))
+	}))
+	defer server.Close()
+	if _, err := NewAPIService(server.URL).GetPublic("/", 16); err == nil {
+		t.Fatal("oversized public response was accepted")
+	}
+}
+
+func TestRWAuthorizationServiceUsesAuthenticatedEndpoints(t *testing.T) {
+	const opaque = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	expiration := time.Now().Add(time.Minute).UTC()
+	var requests int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.Header.Get("Authorization") != "Bearer user-token" {
+			t.Errorf("expected authenticated request, got %q", r.Header.Get("Authorization"))
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		switch r.URL.Path {
+		case "/api/rw/approval":
+			if body["attempt_id"] != opaque || body["challenge"] != opaque || body["launch_id"] != opaque ||
+				body["lobby_id"] != "mca-a" || body["host"] != "lobby.example.net" || body["port"] != float64(5123) ||
+				body["previous_attempt_id"] != opaque {
+				t.Errorf("unexpected approval body: %+v", body)
+			}
+			writeEnvelope(t, w, map[string]any{})
+		case "/api/rw/bindings/status":
+			if body["attempt_id"] != opaque || body["launch_id"] != opaque {
+				t.Errorf("unexpected binding lookup body: %+v", body)
+			}
+			writeEnvelope(t, w, models.RWBindingStatus{
+				State: "pending", ExpiresAt: expiration, IdentityRef: "AB12CD34",
+				GameName: "Player", LobbyLabel: "CoreMatch",
+			})
+		case "/api/rw/bindings/decision":
+			if body["decision"] != "confirm" {
+				t.Errorf("unexpected decision body: %+v", body)
+			}
+			writeEnvelope(t, w, models.RWBindingStatus{State: "confirmed"})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	api := NewAPIService(server.URL)
+	api.SetToken("user-token")
+	svc := NewRWService(api)
+	lobby := models.RWLobby{ID: "mca-a", Host: "lobby.example.net", Port: 5123}
+	if err := svc.ApproveConnection(opaque, opaque, opaque, lobby, opaque); err != nil {
+		t.Fatal(err)
+	}
+	status, err := svc.BindingStatus(opaque, opaque)
+	if err != nil || status.State != "pending" || status.IdentityRef != "AB12CD34" {
+		t.Fatalf("unexpected pending binding status: %+v, %v", status, err)
+	}
+	status, err = svc.DecideBinding(opaque, opaque, "confirm")
+	if err != nil || status.State != "confirmed" {
+		t.Fatalf("unexpected decision result: %+v, %v", status, err)
+	}
+	if requests != 3 {
+		t.Fatalf("received %d requests, want 3", requests)
+	}
+}
+
+func writeEnvelope(t *testing.T, w http.ResponseWriter, data any) {
+	t.Helper()
+	raw, err := json.Marshal(map[string]any{"success": true, "data": data})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = fmt.Fprintln(w, string(raw))
+}

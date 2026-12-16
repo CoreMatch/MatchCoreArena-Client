@@ -10,9 +10,10 @@ import (
 )
 
 type APIService struct {
-	baseURL    string
-	httpClient *http.Client
-	token      string
+	baseURL      string
+	httpClient   *http.Client
+	publicClient *http.Client
+	token        string
 }
 
 func NewAPIService(baseURL string) *APIService {
@@ -20,6 +21,9 @@ func NewAPIService(baseURL string) *APIService {
 		baseURL: baseURL,
 		httpClient: &http.Client{
 			Timeout: 10 * time.Second,
+		},
+		publicClient: &http.Client{
+			Timeout: 5 * time.Second,
 		},
 	}
 }
@@ -29,6 +33,20 @@ func (s *APIService) SetToken(token string) {
 }
 
 func (s *APIService) makeRequest(method, endpoint string, body interface{}) ([]byte, error) {
+	return s.makeRequestWithClient(method, endpoint, body, s.httpClient, true, 0)
+}
+
+func (s *APIService) makePublicRequest(method, endpoint string, body interface{}, maxResponseBytes int64) ([]byte, error) {
+	return s.makeRequestWithClient(method, endpoint, body, s.publicClient, false, maxResponseBytes)
+}
+
+func (s *APIService) makeRequestWithClient(
+	method, endpoint string,
+	body interface{},
+	client *http.Client,
+	authorized bool,
+	maxResponseBytes int64,
+) ([]byte, error) {
 	url := fmt.Sprintf("%s%s", s.baseURL, endpoint)
 
 	var reqBody io.Reader
@@ -46,19 +64,26 @@ func (s *APIService) makeRequest(method, endpoint string, body interface{}) ([]b
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	if s.token != "" {
+	if authorized && s.token != "" {
 		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", s.token))
 	}
 
-	resp, err := s.httpClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("failed to make request: %w", err)
 	}
 	defer resp.Body.Close()
 
-	respBody, err := io.ReadAll(resp.Body)
+	reader := io.Reader(resp.Body)
+	if maxResponseBytes > 0 {
+		reader = io.LimitReader(resp.Body, maxResponseBytes+1)
+	}
+	respBody, err := io.ReadAll(reader)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+	if maxResponseBytes > 0 && int64(len(respBody)) > maxResponseBytes {
+		return nil, fmt.Errorf("API response exceeds %d bytes", maxResponseBytes)
 	}
 
 	if resp.StatusCode >= 400 {
@@ -70,6 +95,12 @@ func (s *APIService) makeRequest(method, endpoint string, body interface{}) ([]b
 
 func (s *APIService) Get(endpoint string) ([]byte, error) {
 	return s.makeRequest("GET", endpoint, nil)
+}
+
+// GetPublic performs a bounded anonymous read. It deliberately never forwards
+// the active user's bearer token.
+func (s *APIService) GetPublic(endpoint string, maxResponseBytes int64) ([]byte, error) {
+	return s.makePublicRequest("GET", endpoint, nil, maxResponseBytes)
 }
 
 func (s *APIService) Post(endpoint string, body interface{}) ([]byte, error) {

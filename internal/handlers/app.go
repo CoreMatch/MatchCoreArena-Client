@@ -20,6 +20,7 @@ type AppHandler struct {
 	ranking     *services.RankingService
 	match       *services.MatchService
 	matchmaking *services.MatchmakingService
+	rw          *services.RWService
 	interop     *interop.Manager
 }
 
@@ -39,6 +40,7 @@ func NewAppHandler() *AppHandler {
 		ranking:     services.NewRankingService(api),
 		match:       services.NewMatchService(api),
 		matchmaking: services.NewMatchmakingService(api),
+		rw:          services.NewRWService(api),
 	}
 
 	// Sender side of the match handoff protocol (INTEROP-SPEC v1). A failure
@@ -135,6 +137,10 @@ func (h *AppHandler) LeaveMatchmaking() error {
 
 func (h *AppHandler) GetMatchmakingStatus() (interface{}, error) {
 	return h.matchmaking.Status()
+}
+
+func (h *AppHandler) GetRWLobbies() (interface{}, error) {
+	return h.rw.ListLobbies()
 }
 
 // Party invite methods (contract 1.11.0). The invite flow is a precondition

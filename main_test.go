@@ -35,6 +35,7 @@ func TestAppBoundSurfaceIsReadOnly(t *testing.T) {
 		// pure read of server configuration; no settlement semantics.
 		"GetRankingTiers": {},
 		"GetMatch":        {}, "GetMyMatches": {},
+		"GetRWLobbies": {},
 		// Player's own matchmaking queue operations (no match-data writes)
 		"JoinMatchmaking": {}, "LeaveMatchmaking": {}, "GetMatchmakingStatus": {},
 		// Party invite state machine (contract 1.11.0): pre-queue consent

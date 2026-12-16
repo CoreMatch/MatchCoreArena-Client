@@ -99,6 +99,10 @@ func (a *App) GetMatchmakingStatus() (interface{}, error) {
 	return a.handler.GetMatchmakingStatus()
 }
 
+func (a *App) GetRWLobbies() (interface{}, error) {
+	return a.handler.GetRWLobbies()
+}
+
 // Party invite state machine (contract 1.11.0) — the consent gate that must
 // precede party queueing: all non-caller members must accept an invite from
 // the caller for the same match_type before they can be put into party_members
