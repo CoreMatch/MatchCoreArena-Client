@@ -59,13 +59,17 @@ func (b *BindingFlow) observe(ctx context.Context, attempt, launch string, lobby
 	}
 	result, err := b.Decide(call, attempt, launch, decision)
 	if (err != nil || result == nil) && ctx.Err() == nil {
-		// A lost response is not permission to retry the game connection.
-		reconcile, end := context.WithTimeout(ctx, 3*time.Second)
-		result, _ = b.Lookup(reconcile, attempt, launch)
+		reconcile, end := context.WithDeadline(ctx, minDeadline(time.Now().Add(5*time.Second), status.ExpiresAt))
+		result, err = b.Lookup(reconcile, attempt, launch)
+		// A pending result may mean Cascade committed but its reply was lost.
+		// Replay only the exact decision, never the game connection.
+		if err == nil && result != nil && result.State == "pending" && reconcile.Err() == nil {
+			result, err = b.Decide(reconcile, attempt, launch, decision)
+		}
 		end()
 	}
 	outcome := "unverified"
-	if result != nil {
+	if err == nil && result != nil {
 		switch result.State {
 		case expected, "expired", "conflict":
 			outcome = result.State

@@ -24,7 +24,9 @@ func TestBindingFlowDecisionAndReconciliation(t *testing.T) {
 		{"cancel", "cancelled", false, false, false, "", []string{"lookup", "ask", "cancel", "cancelled"}},
 		{"revoked", "", true, true, false, "", []string{"lookup", "ask", "cleanup"}},
 		{"reconciled", "confirmed", true, false, true, "confirmed", []string{"lookup", "ask", "confirm", "lookup", "confirmed"}},
-		{"uncertain", "unverified", true, false, true, "pending", []string{"lookup", "ask", "confirm", "lookup", "unverified"}},
+		{"repeat confirm", "confirmed", true, false, true, "pending", []string{"lookup", "ask", "confirm", "lookup", "confirm", "confirmed"}},
+		{"repeat cancel", "cancelled", false, false, true, "pending", []string{"lookup", "ask", "cancel", "lookup", "cancel", "cancelled"}},
+		{"uncertain", "unverified", true, false, true, "pending", []string{"lookup", "ask", "confirm", "lookup", "confirm", "unverified"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx, revoke := context.WithCancel(t.Context())
@@ -35,7 +37,7 @@ func TestBindingFlowDecisionAndReconciliation(t *testing.T) {
 					t.Fatal("binding changed its correlation")
 				}
 			}
-			lookups := 0
+			lookups, decisions := 0, 0
 			var calls []string
 			b := BindingFlow{
 				Lookup: func(_ context.Context, a, l string) (*models.RWBindingStatus, error) {
@@ -61,7 +63,8 @@ func TestBindingFlowDecisionAndReconciliation(t *testing.T) {
 				Decide: func(_ context.Context, a, l, decision string) (*models.RWBindingStatus, error) {
 					check(a, l)
 					calls = append(calls, decision)
-					if tc.lost {
+					decisions++
+					if tc.lost && (decisions == 1 || tc.outcome == "unverified") {
 						return nil, errors.New("lost decision response")
 					}
 					return &models.RWBindingStatus{State: tc.outcome}, nil
