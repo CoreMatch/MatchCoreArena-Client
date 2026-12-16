@@ -49,6 +49,20 @@
 - View your level and experience points
 - See your current rank score
 
+### Rusted Warfare on Linux
+
+Choose your existing game folder on the signed-out screen or in Settings.
+Launch Original uses the game's own startup script and needs no Arena account.
+No game files are included in the Arena package.
+
+For an approved staging deployment, extract both files from
+`MatchCoreArenaClient-linux-amd64.tar.gz` into the same directory. Enhanced
+requires Linux x86-64, Rusted Warfare 1.15 build 176, its bundled JVM, and an
+active Arena login. Set `rw_enhanced_enabled` only in the staging client's
+configuration and use its assigned HTTPS Arena endpoint. After restart, use
+**Launch Enhanced** in Settings and open the game's Multiplayer screen. If
+readiness fails, retry Enhanced or start Original explicitly.
+
 ## Configuration
 
 The application configuration is stored at `~/.matchcorearena/config.json`:
@@ -68,6 +82,8 @@ The application configuration is stored at `~/.matchcorearena/config.json`:
 | `debug` | boolean | `false` | Enable debug logging |
 | `game_server_host` | string | `""` | Optional fallback game server host, used only when a formed match carries no join_target |
 | `game_server_port` | number | `0` | Optional fallback game server port, used only when a formed match carries no join_target |
+| `rw_game_directory` | string | `""` | Existing Linux Rusted Warfare installation, saved by the game folder picker |
+| `rw_enhanced_enabled` | boolean | `false` | Local opt-in for an approved Enhanced RW deployment; does not enable any service |
 
 ### `server_url` precedence
 
