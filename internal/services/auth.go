@@ -2,6 +2,7 @@ package services
 
 import (
 	"MatchCoreArena-Client/internal/models"
+	"context"
 	"encoding/json"
 	"fmt"
 )
@@ -79,7 +80,11 @@ func (s *AuthService) RefreshToken(refreshToken string) (*models.TokenResponse, 
 }
 
 func (s *AuthService) Logout() error {
-	_, err := s.api.Post("/api/auth/logout", nil)
+	s.api.sessionMu.Lock()
+	token := s.api.detachSession()
+	s.api.sessionMu.Unlock()
+	_, err := s.api.makeRequestWithClient(context.Background(), "POST", "/api/auth/logout",
+		nil, s.api.httpClient, token, 0)
 	if err != nil {
 		return fmt.Errorf("logout failed: %w", err)
 	}

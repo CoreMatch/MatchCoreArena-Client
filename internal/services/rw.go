@@ -34,6 +34,22 @@ type RWService struct {
 	api *APIService
 }
 
+type RWSession struct {
+	session *APISession
+}
+
+// PinSession captures the credential used for the launch and all subsequent
+// approval and binding calls. It cannot follow account or token changes.
+func (s *RWService) PinSession() (*RWSession, error) {
+	pin := s.api.CurrentSession()
+	if pin == nil || pin.ctx.Err() != nil {
+		return nil, fmt.Errorf("RW launch requires a signed-in Arena session")
+	}
+	return &RWSession{session: pin}, nil
+}
+
+func (s *RWSession) Context() context.Context { return s.session.Context() }
+
 func NewRWService(api *APIService) *RWService {
 	return &RWService{api: api}
 }
@@ -70,6 +86,19 @@ func (s *RWService) ApproveConnection(
 	lobby models.RWLobby,
 	previousAttemptID string,
 ) error {
+	pin, err := s.PinSession()
+	if err != nil {
+		return err
+	}
+	return pin.ApproveConnection(context.Background(), attemptID, challenge, launchID, lobby, previousAttemptID)
+}
+
+func (s *RWSession) ApproveConnection(
+	ctx context.Context,
+	attemptID, challenge, launchID string,
+	lobby models.RWLobby,
+	previousAttemptID string,
+) error {
 	if !validRWOpaque(attemptID) || !validRWOpaque(challenge) || !validRWOpaque(launchID) ||
 		(previousAttemptID != "" && !validRWOpaque(previousAttemptID)) || !validRWSelection(lobby) {
 		return fmt.Errorf("invalid RW connection approval")
@@ -81,7 +110,7 @@ func (s *RWService) ApproveConnection(
 	if previousAttemptID != "" {
 		body["previous_attempt_id"] = previousAttemptID
 	}
-	raw, err := s.api.Post("/api/rw/approval", body)
+	raw, err := s.session.post(ctx, "/api/rw/approval", body)
 	if err != nil {
 		return fmt.Errorf("failed to approve RW connection: %w", err)
 	}
@@ -89,10 +118,18 @@ func (s *RWService) ApproveConnection(
 }
 
 func (s *RWService) BindingStatus(attemptID, launchID string) (*models.RWBindingStatus, error) {
+	pin, err := s.PinSession()
+	if err != nil {
+		return nil, err
+	}
+	return pin.BindingStatus(context.Background(), attemptID, launchID)
+}
+
+func (s *RWSession) BindingStatus(ctx context.Context, attemptID, launchID string) (*models.RWBindingStatus, error) {
 	if !validRWOpaque(attemptID) || !validRWOpaque(launchID) {
 		return nil, fmt.Errorf("invalid RW binding lookup")
 	}
-	raw, err := s.api.Post("/api/rw/bindings/status", map[string]string{
+	raw, err := s.session.post(ctx, "/api/rw/bindings/status", map[string]string{
 		"attempt_id": attemptID, "launch_id": launchID,
 	})
 	if err != nil {
@@ -113,10 +150,18 @@ func (s *RWService) BindingStatus(attemptID, launchID string) (*models.RWBinding
 }
 
 func (s *RWService) DecideBinding(attemptID, launchID, decision string) (*models.RWBindingStatus, error) {
+	pin, err := s.PinSession()
+	if err != nil {
+		return nil, err
+	}
+	return pin.DecideBinding(context.Background(), attemptID, launchID, decision)
+}
+
+func (s *RWSession) DecideBinding(ctx context.Context, attemptID, launchID, decision string) (*models.RWBindingStatus, error) {
 	if !validRWOpaque(attemptID) || !validRWOpaque(launchID) || (decision != "confirm" && decision != "cancel") {
 		return nil, fmt.Errorf("invalid RW binding decision")
 	}
-	raw, err := s.api.Post("/api/rw/bindings/decision", map[string]string{
+	raw, err := s.session.post(ctx, "/api/rw/bindings/decision", map[string]string{
 		"attempt_id": attemptID, "launch_id": launchID, "decision": decision,
 	})
 	if err != nil {

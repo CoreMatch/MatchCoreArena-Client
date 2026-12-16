@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -14,7 +15,17 @@ type APIService struct {
 	baseURL      string
 	httpClient   *http.Client
 	publicClient *http.Client
-	token        string
+	sessionMu    sync.Mutex
+	session      *APISession
+}
+
+// APISession pins authenticated work to a single locally installed credential.
+// It becomes unusable as soon as that credential is replaced or cleared.
+type APISession struct {
+	api    *APIService
+	token  string
+	ctx    context.Context
+	cancel context.CancelFunc
 }
 
 func NewAPIService(baseURL string) *APIService {
@@ -30,11 +41,58 @@ func NewAPIService(baseURL string) *APIService {
 }
 
 func (s *APIService) SetToken(token string) {
-	s.token = token
+	s.sessionMu.Lock()
+	defer s.sessionMu.Unlock()
+	if s.session != nil && s.session.token == token {
+		return
+	}
+	s.detachSession()
+	if token != "" {
+		ctx, cancel := context.WithCancel(context.Background())
+		s.session = &APISession{api: s, token: token, ctx: ctx, cancel: cancel}
+	}
+}
+
+// detachSession requires sessionMu.
+func (s *APIService) detachSession() string {
+	if s.session == nil {
+		return ""
+	}
+	token := s.session.token
+	s.session.cancel()
+	s.session = nil
+	return token
+}
+
+func (s *APIService) CurrentSession() *APISession {
+	s.sessionMu.Lock()
+	defer s.sessionMu.Unlock()
+	return s.session
+}
+
+func (p *APISession) Context() context.Context { return p.ctx }
+
+func (p *APISession) post(ctx context.Context, endpoint string, body any) ([]byte, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stop := context.AfterFunc(p.ctx, cancel)
+	defer stop()
+	if err := p.ctx.Err(); err != nil {
+		return nil, err
+	}
+	raw, err := p.api.makeRequestWithClient(ctx, "POST", endpoint, body, p.api.httpClient, p.token, 64<<10)
+	if sessionErr := p.ctx.Err(); sessionErr != nil {
+		return nil, sessionErr
+	}
+	return raw, err
 }
 
 func (s *APIService) makeRequest(method, endpoint string, body interface{}) ([]byte, error) {
-	return s.makeRequestWithClient(context.Background(), method, endpoint, body, s.httpClient, true, 0)
+	token := ""
+	if session := s.CurrentSession(); session != nil {
+		token = session.token
+	}
+	return s.makeRequestWithClient(context.Background(), method, endpoint, body, s.httpClient, token, 0)
 }
 
 func (s *APIService) makeRequestWithClient(
@@ -42,7 +100,7 @@ func (s *APIService) makeRequestWithClient(
 	method, endpoint string,
 	body interface{},
 	client *http.Client,
-	authorized bool,
+	token string,
 	maxResponseBytes int64,
 ) ([]byte, error) {
 	url := fmt.Sprintf("%s%s", s.baseURL, endpoint)
@@ -62,8 +120,8 @@ func (s *APIService) makeRequestWithClient(
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	if authorized && s.token != "" {
-		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", s.token))
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 
 	resp, err := client.Do(req)
@@ -102,7 +160,7 @@ func (s *APIService) GetPublic(endpoint string, maxResponseBytes int64) ([]byte,
 }
 
 func (s *APIService) GetPublicContext(ctx context.Context, endpoint string, maxResponseBytes int64) ([]byte, error) {
-	return s.makeRequestWithClient(ctx, "GET", endpoint, nil, s.publicClient, false, maxResponseBytes)
+	return s.makeRequestWithClient(ctx, "GET", endpoint, nil, s.publicClient, "", maxResponseBytes)
 }
 
 func (s *APIService) Post(endpoint string, body interface{}) ([]byte, error) {
