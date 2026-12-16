@@ -75,7 +75,9 @@ func TestBindingFlowDecisionAndReconciliation(t *testing.T) {
 				},
 				Finish: func(_ context.Context, result string) { calls = append(calls, result) },
 			}
-			b.observe(ctx, attempt, launch, lobby)
+			if got := b.observe(ctx, attempt, launch, lobby); got != (tc.outcome == "confirmed") {
+				t.Fatalf("unexpected retry permission: %v", got)
+			}
 			if !slices.Equal(calls, tc.want) {
 				t.Fatalf("got %v, want %v", calls, tc.want)
 			}

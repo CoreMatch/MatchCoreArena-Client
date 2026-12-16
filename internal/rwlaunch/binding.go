@@ -17,15 +17,15 @@ type BindingFlow struct {
 	Finish func(context.Context, string)
 }
 
-func (b *BindingFlow) observe(ctx context.Context, attempt, launch string, lobby models.RWLobby) {
+func (b *BindingFlow) observe(ctx context.Context, attempt, launch string, lobby models.RWLobby) bool {
 	if b == nil || b.Lookup == nil || b.Decide == nil || b.Ask == nil {
-		return
+		return false
 	}
 	query, stop := context.WithTimeout(ctx, 5*time.Second)
 	status := b.findPending(query, attempt, launch)
 	stop()
 	if status == nil {
-		return
+		return false
 	}
 	cleanup := func() {
 		if b.Cancel != nil {
@@ -36,14 +36,14 @@ func (b *BindingFlow) observe(ctx context.Context, attempt, launch string, lobby
 	}
 	if status.LobbyLabel != lobby.Label || ctx.Err() != nil {
 		cleanup()
-		return
+		return false
 	}
 	prompt, dismiss := context.WithDeadline(ctx, status.ExpiresAt)
 	confirm := b.Ask(prompt, *status)
 	if prompt.Err() != nil {
 		dismiss()
 		cleanup()
-		return
+		return false
 	}
 	dismiss()
 	deadline := minDeadline(time.Now().Add(5*time.Second), status.ExpiresAt)
@@ -51,7 +51,7 @@ func (b *BindingFlow) observe(ctx context.Context, attempt, launch string, lobby
 	defer cancel()
 	if call.Err() != nil {
 		cleanup()
-		return
+		return false
 	}
 	decision, expected := "cancel", "cancelled"
 	if confirm {
@@ -74,6 +74,7 @@ func (b *BindingFlow) observe(ctx context.Context, attempt, launch string, lobby
 	if b.Finish != nil && ctx.Err() == nil {
 		b.Finish(ctx, outcome)
 	}
+	return confirm && outcome == "confirmed" && ctx.Err() == nil
 }
 
 func (b *BindingFlow) findPending(ctx context.Context, attempt, launch string) *models.RWBindingStatus {

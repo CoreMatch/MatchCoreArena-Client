@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"sync"
 	"time"
 
 	"MatchCoreArena-Client/internal/models"
@@ -22,7 +23,7 @@ type lobbyReader func(context.Context) (*models.RWLobbySnapshot, error)
 
 type approveConnection func(context.Context, string, string, string, models.RWLobby, string) error
 
-type bindingObserver func(context.Context, string, string, models.RWLobby)
+type bindingObserver func(context.Context, string, string, models.RWLobby) bool
 
 // serveChannel handles requests for one authenticated launch. approve must
 // belong to the same pinned login as the process context.
@@ -33,6 +34,7 @@ func (p *enhancedProcess) serveChannel(list lobbyReader, approve approveConnecti
 	defer stop()
 	seen := make(map[string]struct{})
 	admission := launchAdmission{attempts: make(map[string]launchAttempt)}
+	var dispatchMu sync.Mutex
 	stopBinding := func() {}
 	defer func() { stopBinding() }()
 	observe := func(attempt string) {
@@ -43,7 +45,27 @@ func (p *enhancedProcess) serveChannel(list lobbyReader, approve approveConnecti
 		bindingCtx, cancel := context.WithCancel(ctx)
 		stopBinding = cancel
 		lobby := admission.attempts[attempt].lobby
-		go p.binding(bindingCtx, attempt, p.launchID, lobby)
+		go func() {
+			if !p.binding(bindingCtx, attempt, p.launchID, lobby) {
+				return
+			}
+			refresh, cancel := context.WithTimeout(bindingCtx, directoryBudget)
+			defer cancel()
+			snapshot, err := list(refresh)
+			dispatchMu.Lock()
+			defer dispatchMu.Unlock()
+			if err != nil || refresh.Err() != nil || !admission.canRetry(attempt, lobby, snapshot) {
+				return
+			}
+			admission.retrySent = true
+			if p.channel.SetWriteDeadline(time.Now().Add(directoryBudget)) != nil ||
+				writeControlFrame(p.channel, map[string]any{
+					"v": 1, "type": "connection.retry", "attempt_id": attempt,
+					"lobby_id": lobby.ID, "host": lobby.Host, "port": lobby.Port,
+				}) != nil {
+				_ = p.channel.Close()
+			}
+		}()
 	}
 	for {
 		fields, deadline, err := nextRequest(p.channel)
@@ -61,7 +83,13 @@ func (p *enhancedProcess) serveChannel(list lobbyReader, approve approveConnecti
 			return errControlFrame
 		}
 		seen[id] = struct{}{}
-		if err := p.dispatch(ctx, deadline, id, fields, list, approve, &admission, observe); err != nil {
+		dispatchMu.Lock()
+		err = p.channel.SetWriteDeadline(deadline)
+		if err == nil {
+			err = p.dispatch(ctx, deadline, id, fields, list, approve, &admission, observe)
+		}
+		dispatchMu.Unlock()
+		if err != nil {
 			return err
 		}
 	}
@@ -116,7 +144,7 @@ func nextRequest(conn net.Conn) (map[string]json.RawMessage, time.Time, error) {
 		return nil, time.Time{}, err
 	}
 	deadline := time.Now().Add(directoryBudget)
-	if err := conn.SetDeadline(deadline); err != nil {
+	if err := conn.SetReadDeadline(deadline); err != nil {
 		return nil, time.Time{}, err
 	}
 	fields, err := readControlObject(io.MultiReader(bytes.NewReader(first[:]), conn))

@@ -105,7 +105,9 @@ func (i Installation) StartEnhanced(session context.Context, adapter string,
 	if err != nil {
 		return nil, err
 	}
-	process.binding = binding.observe
+	if binding != nil {
+		process.binding = binding.observe
+	}
 	go func() { _ = process.serveChannel(list, approve) }()
 	return process.GameProcess, nil
 }

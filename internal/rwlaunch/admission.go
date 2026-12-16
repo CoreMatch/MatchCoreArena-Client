@@ -9,10 +9,26 @@ import (
 )
 
 type launchAdmission struct {
-	snapshot *models.RWLobbySnapshot
-	attempts map[string]launchAttempt
-	current  string
-	latest   string
+	snapshot  *models.RWLobbySnapshot
+	attempts  map[string]launchAttempt
+	current   string
+	latest    string
+	retrySent bool
+}
+
+func (a *launchAdmission) canRetry(attempt string, original models.RWLobby, fresh *models.RWLobbySnapshot) bool {
+	if a.retrySent || a.latest != attempt || a.current != "" ||
+		a.attempts[attempt].state != "disconnected" || fresh == nil ||
+		!fresh.ExpiresAt.After(time.Now()) {
+		return false
+	}
+	for _, row := range fresh.Lobbies {
+		if row.ID == original.ID && row.Host == original.Host && row.Port == original.Port &&
+			row.Version == 176 && row.Players < row.Capacity {
+			return true
+		}
+	}
+	return false
 }
 
 type launchAttempt struct {
