@@ -61,7 +61,7 @@ jobs:
       uses: actions/checkout@v7
       with:
         repository: CoreMatch/RW-Mod-Injector
-        ref: fc3c298d70b0cfabe45f4bf03aeebaefb7fed513
+        ref: 52b720cce61b414b759f7ba72c692e3605a0331f
         path: .release-rw-injector
         persist-credentials: false
 
