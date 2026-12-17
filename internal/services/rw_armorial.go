@@ -102,7 +102,7 @@ func NewArmorialRW(api *APIService, trust config.RWArmorialTrust) (*ArmorialRW, 
 	arena, arenaOK := armorialHTTPS(api.baseURL)
 	if !endpointOK || !originOK || !arenaOK || !armorialIssuer.MatchString(trust.Issuer) ||
 		(origin.Path != "" && origin.Path != "/") || origin.Host != arena.Host {
-		return nil, errors.New("Armorial RW requires an explicitly trusted service for this Arena account")
+		return nil, errors.New("Gyllir requires an explicitly trusted service for this Arena account")
 	}
 	root := strings.TrimRight(endpoint.String(), "/")
 	client := NewAPIService(root)
@@ -124,7 +124,7 @@ func armorialResponse(raw []byte, value any) error {
 	}
 	if json.Unmarshal(raw, &envelope) != nil || !envelope.Success || envelope.Meta.RequestID == "" ||
 		len(envelope.Data) == 0 || envelope.Data[0] != '{' || json.Unmarshal(envelope.Data, value) != nil {
-		return errors.New("invalid Armorial RW response")
+		return errors.New("invalid Gyllir response")
 	}
 	return nil
 }
@@ -140,7 +140,7 @@ func (s *ArmorialRW) request(ctx context.Context, method, path, token string, in
 func (s *ArmorialRW) current() (*APISession, int64, error) {
 	pin := s.api.CurrentSession()
 	if pin == nil || pin.ctx.Err() != nil {
-		return nil, 0, errors.New("Armorial RW launch requires a signed-in Arena session")
+		return nil, 0, errors.New("Gyllir launch requires a signed-in Arena session")
 	}
 	body, err := pin.rwRequest(pin.ctx, "GET", "/api/users/me", nil)
 	if err != nil {
@@ -164,7 +164,7 @@ func (s *ArmorialRW) profiles(pin *APISession) ([]ArmorialProfile, error) {
 		return nil, err
 	}
 	if metadata.Issuer != s.issuer || !slices.Contains(metadata.Builds, rwGameVersion) || !slices.Contains(metadata.Protocols, 2) {
-		return nil, errors.New("Armorial RW service identity or compatibility changed")
+		return nil, errors.New("Gyllir service identity or compatibility changed")
 	}
 	var selection ArmorialSelection
 	if err := s.request(pin.ctx, "GET", "/v1/profiles", pin.token, nil, &selection); err != nil {
@@ -174,7 +174,7 @@ func (s *ArmorialRW) profiles(pin *APISession) ([]ArmorialProfile, error) {
 	defaults := 0
 	for _, profile := range selection.Profiles {
 		if !validArmorialProfile(profile.ID) || profile.Name == "" || ids[profile.ID] {
-			return nil, errors.New("invalid Armorial RW profile list")
+			return nil, errors.New("invalid Gyllir profile list")
 		}
 		ids[profile.ID] = true
 		if profile.Default {
@@ -182,7 +182,7 @@ func (s *ArmorialRW) profiles(pin *APISession) ([]ArmorialProfile, error) {
 		}
 	}
 	if (len(selection.Profiles) != 0 && defaults != 1) || selection.Profiles == nil {
-		return nil, errors.New("invalid Armorial RW default profile")
+		return nil, errors.New("invalid Gyllir default profile")
 	}
 	return selection.Profiles, nil
 }
@@ -262,7 +262,7 @@ func lockRWCache(ctx context.Context, key string) (func(), error) {
 	defer cancel()
 	ok, err := lock.TryLockContext(wait, 50*time.Millisecond)
 	if !ok || err != nil {
-		return nil, errors.New("Armorial RW credential cache is busy")
+		return nil, errors.New("Gyllir credential cache is busy")
 	}
 	return func() { _ = lock.Close() }, nil
 }
@@ -321,12 +321,12 @@ func (s *ArmorialRW) issue(ctx context.Context, pin *APISession, login savedRWLo
 		if refresh {
 			return savedRWLogin{}, errors.New("RW token rotation could not be confirmed. Sign out to revoke the saved login before retrying")
 		}
-		return savedRWLogin{}, errors.New("Armorial RW token exchange could not be confirmed")
+		return savedRWLogin{}, errors.New("Gyllir token exchange could not be confirmed")
 	}
 	if next.Issuer != s.issuer || next.Build != rwGameVersion || next.Profile.ID != profile ||
 		!validRWOpaque(next.Token) || !validRWOpaque(next.TokenID) || !next.ExpiresAt.After(time.Now()) ||
 		!next.RefreshUntil.After(next.ExpiresAt) || (refresh && next.TokenID != login.TokenID) {
-		return savedRWLogin{}, errors.New("Armorial RW returned a mismatched login")
+		return savedRWLogin{}, errors.New("Gyllir returned a mismatched login")
 	}
 	return savedRWLogin{armorialIssued: next, ClientToken: login.ClientToken}, nil
 }
@@ -352,9 +352,9 @@ func (s *ArmorialRW) Launch(profileID string, spawn func(context.Context, rwlaun
 	profile := selectArmorialProfile(profiles, profileID, saved.LastProfile)
 	if profile == "" {
 		if len(profiles) == 0 {
-			return errors.New("Create an Armorial RW profile before launching online")
+			return errors.New("Create a Gyllir profile before launching online")
 		}
-		return errors.New("The selected Armorial RW profile is no longer active")
+		return errors.New("The selected Gyllir profile is no longer active")
 	}
 	login := saved.Logins[profile]
 	if login.Uncertain {
@@ -382,7 +382,7 @@ func (s *ArmorialRW) Launch(profileID string, spawn func(context.Context, rwlaun
 	}
 	if login.Profile.ID != profile || login.Issuer != s.issuer || login.Build != rwGameVersion ||
 		!validRWOpaque(login.Token) || !validRWOpaque(login.ClientToken) || !validRWOpaque(login.TokenID) {
-		return errors.New("Armorial RW cached login is invalid")
+		return errors.New("Gyllir cached login is invalid")
 	}
 	if err = pin.ctx.Err(); err != nil {
 		return err
@@ -391,19 +391,19 @@ func (s *ArmorialRW) Launch(profileID string, spawn func(context.Context, rwlaun
 	input := armorialInput{s.issuer, profile, rwGameVersion, login.ClientToken}
 	err = s.request(context.Background(), "POST", "/v1/auth/launch", login.Token, input, &launch)
 	if err != nil {
-		return errors.New("Armorial RW could not allocate a launch for this login")
+		return errors.New("Gyllir could not allocate a launch for this login")
 	}
 	credential := rwlaunch.ArmorialCredential{Issuer: s.issuer, ProfileID: profile, LaunchID: launch.LaunchID, Token: login.Token}
 	if launch.Issuer != s.issuer || launch.Profile.ID != profile || launch.Build != rwGameVersion ||
 		!validRWOpaque(launch.LaunchID) || !launch.ExpiresAt.After(time.Now()) || launch.ExpiresAt.After(login.ExpiresAt) {
-		return errors.New("Armorial RW returned a mismatched launch")
+		return errors.New("Gyllir returned a mismatched launch")
 	}
 	if err = pin.ctx.Err(); err == nil {
 		err = spawn(pin.ctx, credential)
 	}
 	if err != nil {
 		if revokeErr := s.revoke(pin.token, map[string]string{"launch_id": launch.LaunchID}); revokeErr != nil {
-			return errors.Join(err, errors.New("Could not revoke the obsolete Armorial RW launch. Sign out to revoke its login"))
+			return errors.Join(err, errors.New("Could not revoke the obsolete Gyllir launch. Sign out to revoke its login"))
 		}
 		return err
 	}
@@ -432,7 +432,7 @@ func decodeArenaRWAccount(body []byte) (int64, error) {
 		} `json:"data"`
 	}
 	if json.Unmarshal(body, &result) != nil || !result.Success || result.Data.UID <= 0 {
-		return 0, errors.New("Could not verify the Arena account for Armorial RW")
+		return 0, errors.New("Could not verify the Arena account for Gyllir")
 	}
 	return result.Data.UID, nil
 }
@@ -475,12 +475,12 @@ func (s *ArmorialRW) BeforeTransition(next string) error {
 		saved, persistent := s.load(key)
 		for _, login := range saved.Logins {
 			if err = s.revoke(pin.token, map[string]string{"token_id": login.TokenID}); err != nil {
-				return fmt.Errorf("Armorial RW logout could not revoke a saved login: %w", err)
+				return fmt.Errorf("Gyllir logout could not revoke a saved login: %w", err)
 			}
 		}
 		if persistent {
 			if err = keyring.Delete(armorialKeyringService, key); err != nil && !errors.Is(err, keyring.ErrNotFound) {
-				return errors.New("Armorial RW logins were revoked but could not be removed from the keyring")
+				return errors.New("Gyllir logins were revoked but could not be removed from the keyring")
 			}
 		}
 		delete(s.memory, key)

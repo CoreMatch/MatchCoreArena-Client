@@ -39,7 +39,7 @@ func TestAppBoundSurfaceIsReadOnly(t *testing.T) {
 		// Local RW settings and process launch; credentials and grants stay in Go.
 		"GetRWLaunchSettings": {}, "SelectRWGameDirectory": {}, "LaunchRW": {},
 		"GetRWBindingPrompt": {}, "AnswerRWBindingPrompt": {},
-		// Owner-only profile creation and local Armorial RW launch.
+		// Owner-only profile creation and local Gyllir launch.
 		"GetArmorialRWSelection": {}, "CreateArmorialRWProfile": {}, "LaunchArmorialRW": {},
 		// Player's own matchmaking queue operations (no match-data writes)
 		"JoinMatchmaking": {}, "LeaveMatchmaking": {}, "GetMatchmakingStatus": {},

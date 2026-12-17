@@ -59,12 +59,12 @@ export default function App() {
       try {
         await LogoutAPI();
       } catch (error) {
-        if (!String(error).includes('Armorial RW') || !isUnauthorizedError(error) || !(await refreshSession())) throw error;
+        if (!/Gyllir|Armorial RW/.test(String(error)) || !isUnauthorizedError(error) || !(await refreshSession())) throw error;
         await LogoutAPI();
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (message.includes('Armorial RW')) {
+      if (/Gyllir|Armorial RW/.test(message)) {
         setLogoutError(message);
         return;
       }

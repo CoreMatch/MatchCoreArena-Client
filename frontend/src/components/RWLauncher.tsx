@@ -78,7 +78,7 @@ export default function RWLauncher({ signedIn }: { signedIn: boolean }) {
     const explicit = next.profiles.some((profile) => profile.id === selectedProfile) ? selectedProfile : '';
     if (selectedProfile && !explicit) throw new Error('The selected RW profile is no longer active.');
     await authFetch(() => LaunchArmorialRW(explicit));
-    setNotice({ error: false, message: 'Armorial RW is ready. Open Multiplayer in Rusted Warfare.' });
+    setNotice({ error: false, message: 'Gyllir is ready. Open Multiplayer in Rusted Warfare.' });
   });
 
   const createProfile = () => act(async () => {

@@ -105,7 +105,7 @@ func (h *AppHandler) armorialReady() error {
 		return h.armorialSetupErr
 	}
 	if h.armorial == nil || runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
-		return errors.New("Armorial RW is unavailable in this Arena installation")
+		return errors.New("Gyllir is unavailable in this Arena installation")
 	}
 	return nil
 }
