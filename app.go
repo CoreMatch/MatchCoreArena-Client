@@ -2,6 +2,7 @@ package main
 
 import (
 	"MatchCoreArena-Client/internal/handlers"
+	"MatchCoreArena-Client/internal/services"
 	"context"
 )
 
@@ -28,7 +29,7 @@ func (a *App) startup(ctx context.Context) {
 
 // shutdown is called when the app exits.
 func (a *App) shutdown(ctx context.Context) {
-	a.handler.SetToken("")
+	a.handler.SuspendLocalSession()
 	a.handler.StopInterop()
 }
 
@@ -49,8 +50,8 @@ func (a *App) Logout() error {
 	return a.handler.Logout()
 }
 
-func (a *App) SetToken(token string) {
-	a.handler.SetToken(token)
+func (a *App) SetToken(token string) error {
+	return a.handler.SetToken(token)
 }
 
 // User methods
@@ -166,4 +167,16 @@ func (a *App) SetGameServerConfig(host string, port int) error {
 
 func (a *App) RejoinBedWars(groupID int64) (interface{}, error) {
 	return a.handler.RejoinBedWars(groupID)
+}
+
+func (a *App) GetArmorialRWSelection() (services.ArmorialSelection, error) {
+	return a.handler.GetArmorialRWSelection()
+}
+
+func (a *App) CreateArmorialRWProfile(name string) error {
+	return a.handler.CreateArmorialRWProfile(name)
+}
+
+func (a *App) LaunchArmorialRW(profileID string) error {
+	return a.handler.LaunchArmorialRW(profileID)
 }

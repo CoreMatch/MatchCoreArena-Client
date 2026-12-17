@@ -1,12 +1,14 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"net/url"
 	"runtime"
 
 	"MatchCoreArena-Client/internal/config"
 	"MatchCoreArena-Client/internal/rwlaunch"
+	"MatchCoreArena-Client/internal/services"
 
 	wails "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -18,7 +20,8 @@ func (h *AppHandler) GetRWLaunchSettings() map[string]any {
 		"supported": runtime.GOOS == "linux",
 		"enhanced_enabled": runtime.GOOS == "linux" && runtime.GOARCH == "amd64" &&
 			h.config.RWEnhancedEnabled,
-		"directory": h.config.RWGameDirectory,
+		"armorial_enabled": runtime.GOOS == "linux" && runtime.GOARCH == "amd64" && h.config.RWArmorial != nil,
+		"directory":        h.config.RWGameDirectory,
 	}
 }
 
@@ -49,12 +52,8 @@ func (h *AppHandler) SelectRWGameDirectory() (string, error) {
 func (h *AppHandler) LaunchRW(enhanced bool) error {
 	h.rwMu.Lock()
 	defer h.rwMu.Unlock()
-	if h.rwProcess != nil {
-		select {
-		case <-h.rwProcess.Done():
-		default:
-			return errors.New("Rusted Warfare is already running")
-		}
+	if err := h.rwIdle(); err != nil {
+		return err
 	}
 	h.cfgMu.Lock()
 	cfg := *h.config
@@ -87,4 +86,69 @@ func (h *AppHandler) LaunchRW(enhanced bool) error {
 	h.rwProcess, err = install.StartEnhanced(pin.Context(), adapter, h.rw.ListLobbiesContext,
 		pin.ApproveConnection, h.bindingFlow(pin))
 	return err
+}
+
+func (h *AppHandler) rwIdle() error {
+	if h.rwProcess == nil {
+		return nil
+	}
+	select {
+	case <-h.rwProcess.Done():
+		return nil
+	default:
+		return errors.New("Rusted Warfare is already running")
+	}
+}
+
+func (h *AppHandler) armorialReady() error {
+	if h.armorialSetupErr != nil {
+		return h.armorialSetupErr
+	}
+	if h.armorial == nil || runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
+		return errors.New("Armorial RW is unavailable in this Arena installation")
+	}
+	return nil
+}
+
+func (h *AppHandler) GetArmorialRWSelection() (services.ArmorialSelection, error) {
+	if err := h.armorialReady(); err != nil {
+		return services.ArmorialSelection{}, err
+	}
+	return h.armorial.Profiles()
+}
+
+func (h *AppHandler) CreateArmorialRWProfile(name string) error {
+	if err := h.armorialReady(); err != nil {
+		return err
+	}
+	return h.armorial.CreateProfile(name)
+}
+
+func (h *AppHandler) LaunchArmorialRW(profileID string) error {
+	if err := h.armorialReady(); err != nil {
+		return err
+	}
+	h.rwMu.Lock()
+	defer h.rwMu.Unlock()
+	if err := h.rwIdle(); err != nil {
+		return err
+	}
+	h.cfgMu.Lock()
+	dir := h.config.RWGameDirectory
+	h.cfgMu.Unlock()
+	install, err := rwlaunch.FindInstallation(dir)
+	if err != nil {
+		return err
+	}
+	if err = install.CheckEnhancedRuntime(); err != nil {
+		return err
+	}
+	adapter, err := rwlaunch.BundledAdapter()
+	if err != nil {
+		return err
+	}
+	return h.armorial.Launch(profileID, func(ctx context.Context, credential rwlaunch.ArmorialCredential) error {
+		h.rwProcess, err = install.StartArmorial(ctx, adapter, h.armorial.Root(), credential)
+		return err
+	})
 }

@@ -121,3 +121,15 @@ export function SetToken(arg1) {
 export function VerifyTOTP(arg1, arg2) {
   return window['go']['main']['App']['VerifyTOTP'](arg1, arg2);
 }
+
+export function GetArmorialRWSelection() {
+  return window['go']['main']['App']['GetArmorialRWSelection']();
+}
+
+export function CreateArmorialRWProfile(arg1) {
+  return window['go']['main']['App']['CreateArmorialRWProfile'](arg1);
+}
+
+export function LaunchArmorialRW(arg1) {
+  return window['go']['main']['App']['LaunchArmorialRW'](arg1);
+}

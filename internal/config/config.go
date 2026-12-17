@@ -6,16 +6,23 @@ import (
 	"path/filepath"
 )
 
+type RWArmorialTrust struct {
+	APIRoot     string `json:"api_root"`
+	Issuer      string `json:"issuer"`
+	ArenaOrigin string `json:"arena_origin"`
+}
+
 type Config struct {
 	ServerURL string `json:"server_url"`
 	Debug     bool   `json:"debug"`
 	// GameServerHost/GameServerPort 是玩家实际进入对战的游戏服务器地址，
 	// 用于匹配成功后的本地交接（INTEROP-SPEC v1）与“手动加入”展示。
 	// 对战服务端本身不下发该地址，故由玩家在此配置。
-	GameServerHost    string `json:"game_server_host,omitempty"`
-	GameServerPort    int    `json:"game_server_port,omitempty"`
-	RWGameDirectory   string `json:"rw_game_directory,omitempty"`
-	RWEnhancedEnabled bool   `json:"rw_enhanced_enabled,omitempty"`
+	GameServerHost    string           `json:"game_server_host,omitempty"`
+	GameServerPort    int              `json:"game_server_port,omitempty"`
+	RWGameDirectory   string           `json:"rw_game_directory,omitempty"`
+	RWEnhancedEnabled bool             `json:"rw_enhanced_enabled,omitempty"`
+	RWArmorial        *RWArmorialTrust `json:"rw_armorial,omitempty"`
 }
 
 // LoadConfig loads the configuration.
@@ -63,6 +70,7 @@ func LoadConfig() (*Config, error) {
 		config.GameServerPort = fileCfg.GameServerPort
 		config.RWGameDirectory = fileCfg.RWGameDirectory
 		config.RWEnhancedEnabled = fileCfg.RWEnhancedEnabled
+		config.RWArmorial = fileCfg.RWArmorial
 	}
 
 	return config, nil

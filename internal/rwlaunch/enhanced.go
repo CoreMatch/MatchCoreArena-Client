@@ -26,6 +26,10 @@ func BundledAdapter() (string, error) {
 }
 
 func (i Installation) enhancedCommand(adapter string) (*exec.Cmd, error) {
+	return i.adapterCommand(adapter, "arena-enhanced")
+}
+
+func (i Installation) adapterCommand(adapter, options string) (*exec.Cmd, error) {
 	if err := i.CheckEnhancedRuntime(); err != nil {
 		return nil, err
 	}
@@ -34,7 +38,7 @@ func (i Installation) enhancedCommand(adapter string) (*exec.Cmd, error) {
 	}
 	cmd := exec.Command(filepath.Join(i.root, "jvm-linux", "bin", "java"),
 		"-Dfile.encoding=UTF-8", "-Djava.library.path=.",
-		"-javaagent:"+adapter+"=arena-enhanced",
+		"-javaagent:"+adapter+"="+options,
 		"-cp", "game-lib.jar:libs/*", "com.corrodinggames.rts.java.Main", "-nologfile")
 	cmd.Dir = i.root
 	cmd.Env = enhancedEnvironment(cmd.Environ())

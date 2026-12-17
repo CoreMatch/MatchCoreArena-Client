@@ -60,3 +60,12 @@ export function SetGameServerConfig(arg1:string,arg2:number):Promise<void>;
 export function SetToken(arg1:string):Promise<void>;
 
 export function VerifyTOTP(arg1:string,arg2:string):Promise<any>;
+
+export function GetArmorialRWSelection():Promise<{
+  profiles: { id: string; name: string; is_default: boolean }[];
+  selected: string;
+}>;
+
+export function CreateArmorialRWProfile(arg1:string):Promise<void>;
+
+export function LaunchArmorialRW(arg1:string):Promise<void>;

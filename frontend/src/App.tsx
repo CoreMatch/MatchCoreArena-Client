@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { LogOut, User } from 'lucide-react';
-import { Asset, Menu, MenuItem, MenuSeparator, Icon, type AssetId } from '@ha/ui';
+import { Asset, Banner, Menu, MenuItem, MenuSeparator, Icon, type AssetId } from '@ha/ui';
 import { GetCurrentUser, Logout as LogoutAPI, SetToken } from '../wailsjs/go/main/App';
 import { t } from './i18n';
-import { authFetch, SESSION_EXPIRED_EVENT } from './session';
+import { authFetch, isUnauthorizedError, refreshSession, SESSION_EXPIRED_EVENT } from './session';
 import LoginView, { type TokenData } from './components/LoginView';
 import FriendList from './components/FriendList';
 import RankingView from './components/RankingView';
@@ -30,6 +30,7 @@ const navItems: NavItem[] = [
 
 export default function App() {
   const [selectedView, setSelectedView] = useState<string>('play');
+  const [logoutError, setLogoutError] = useState('');
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   // When set, Career opens this match's detail as soon as it renders
@@ -53,17 +54,27 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    setLogoutError('');
     try {
-      await LogoutAPI();
+      try {
+        await LogoutAPI();
+      } catch (error) {
+        if (!String(error).includes('Armorial RW') || !isUnauthorizedError(error) || !(await refreshSession())) throw error;
+        await LogoutAPI();
+      }
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes('Armorial RW')) {
+        setLogoutError(message);
+        return;
+      }
       console.error('Logout API call failed:', error);
-    } finally {
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('refresh_token');
-      setIsLoggedIn(false);
-      setUser(null);
-      setSelectedView('play');
     }
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    setIsLoggedIn(false);
+    setUser(null);
+    setSelectedView('play');
   };
 
   useEffect(() => {
@@ -212,6 +223,7 @@ export default function App() {
 
       {/* Main content — single column, generous margins */}
       <main className={`flex-1 overflow-y-auto ${isLoggedIn ? 'ml-64' : ''}`}>
+        {logoutError && <Banner tone="danger">{logoutError}</Banner>}
         <div className="mx-auto max-w-6xl px-12 py-10">{renderContent()}</div>
       </main>
     </div>
