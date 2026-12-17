@@ -7,11 +7,50 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"MatchCoreArena-Client/internal/models"
 )
+
+func TestRWHTTPRejectsRedirectsAndRedactsFailures(t *testing.T) {
+	const opaque = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	const privateResponse = "private-fixture-credential"
+	for _, code := range []int{http.StatusTemporaryRedirect, http.StatusUnauthorized} {
+		t.Run(http.StatusText(code), func(t *testing.T) {
+			var redirected atomic.Bool
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/redirected" {
+					redirected.Store(true)
+				}
+				w.Header().Set("Location", "/redirected")
+				w.WriteHeader(code)
+				_, _ = fmt.Fprintf(w, `{"success":true,"message":%q,"data":{}}`, privateResponse)
+			}))
+			defer server.Close()
+			api := NewAPIService(server.URL)
+			api.SetToken("fixture-token")
+			svc := NewRWService(api)
+			lobby := models.RWLobby{ID: "mca-a", Host: "lobby.example.net", Port: 5123}
+			approvalErr := svc.ApproveConnection(opaque, opaque, opaque, lobby, "")
+			_, statusErr := svc.BindingStatus(opaque, opaque)
+			_, decisionErr := svc.DecideBinding(opaque, opaque, "confirm")
+			_, directoryErr := svc.ListLobbies()
+			for _, err := range []error{approvalErr, statusErr, decisionErr, directoryErr} {
+				if err == nil {
+					t.Fatal("non-success status accepted")
+				}
+				if strings.Contains(err.Error(), privateResponse) || !strings.Contains(err.Error(), fmt.Sprint(code)) {
+					t.Fatal("RW HTTP error exposed the response body or lost its status")
+				}
+			}
+			if redirected.Load() {
+				t.Fatal("RW HTTP request followed a redirect")
+			}
+		})
+	}
+}
 
 func TestRWBindingAccountFromPendingStatusWithoutProfile(t *testing.T) {
 	const opaque = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"

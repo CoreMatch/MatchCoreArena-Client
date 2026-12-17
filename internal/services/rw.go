@@ -75,9 +75,9 @@ func (s *RWSession) CancelPendingBinding(ctx context.Context, attemptID, launchI
 		return
 	}
 	pin := s.session
-	_, _ = pin.api.makeRequestWithClient(ctx, "POST", "/api/rw/bindings/decision", map[string]string{
+	_, _ = pin.api.makeRWRequest(ctx, "POST", "/api/rw/bindings/decision", map[string]string{
 		"attempt_id": attemptID, "launch_id": launchID, "decision": "cancel",
-	}, pin.api.rwClient, pin.token, 64<<10)
+	}, pin.token, 64<<10, nil)
 }
 
 func NewRWService(api *APIService) *RWService {
