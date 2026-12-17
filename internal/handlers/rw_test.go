@@ -2,13 +2,16 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"MatchCoreArena-Client/internal/config"
+	"MatchCoreArena-Client/internal/models"
 	"MatchCoreArena-Client/internal/services"
 )
 
@@ -34,6 +37,64 @@ func TestRWBindingAnswerIsLocalAndSingleUse(t *testing.T) {
 	if err := h.AnswerRWBindingPrompt("next", true); err == nil {
 		t.Fatal("revoked launch could confirm a binding")
 	}
+}
+
+func TestRWBindingPromptRevokedWhenAccountChanges(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		api := services.NewAPIService("https://arena.example.invalid")
+		h := &AppHandler{api: api, rw: services.NewRWService(api)}
+		open := func(token string, uid int64) (*services.RWSession, string, <-chan bool) {
+			h.SetToken(token)
+			pin, err := h.rw.PinSession()
+			if err != nil {
+				t.Fatal(err)
+			}
+			reply := make(chan bool, 1)
+			flow := h.bindingFlow(pin)
+			go func() {
+				reply <- flow.Ask(pin.Context(), models.RWBindingStatus{
+					AccountUID: uid, LobbyLabel: "Arena Alpha", GameName: "Pilot", IdentityRef: "1234...5678",
+				})
+			}()
+			synctest.Wait()
+			prompt := h.GetRWBindingPrompt()
+			id, ok := prompt["id"].(string)
+			if !ok || id == "" {
+				t.Fatal("pending prompt was not exposed to the desktop")
+			}
+			return pin, id, reply
+		}
+
+		first, staleID, firstAnswer := open("account-a", 41)
+		if got := h.GetRWBindingPrompt()["account_uid"]; got != "41" {
+			t.Fatalf("first prompt showed the wrong account: %v", got)
+		}
+		h.SetToken("account-b")
+		if err := h.AnswerRWBindingPrompt(staleID, true); err == nil {
+			t.Fatal("the previous account's dialog was able to confirm after replacement")
+		}
+		if h.GetRWBindingPrompt() != nil {
+			t.Fatal("desktop could still read the old account's prompt")
+		}
+		if <-firstAnswer {
+			t.Fatal("revoking the launch confirmed consent")
+		}
+		opaque := strings.Repeat("A", 43)
+		if _, err := h.bindingFlow(first).Decide(t.Context(), opaque, opaque, "confirm"); !errors.Is(err, context.Canceled) {
+			t.Fatalf("old launch could still submit confirmation: %v", err)
+		}
+
+		_, currentID, secondAnswer := open("account-b", 42)
+		if currentID == staleID || h.GetRWBindingPrompt()["account_uid"] != "42" {
+			t.Fatal("new prompt did not have its own identifier and account")
+		}
+		if err := h.AnswerRWBindingPrompt(staleID, true); err == nil {
+			t.Fatal("old dialog could answer the new account's prompt")
+		}
+		if err := h.AnswerRWBindingPrompt(currentID, true); err != nil || !<-secondAnswer {
+			t.Fatalf("the current account could not answer its own prompt: %v", err)
+		}
+	})
 }
 
 func TestRWLaunchDefaultsToOriginal(t *testing.T) {
