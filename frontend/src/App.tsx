@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { EventsOn } from '../wailsjs/runtime/runtime';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { LogOut, User } from 'lucide-react';
 import { Asset, Menu, MenuItem, MenuSeparator, Icon, type AssetId } from '@ha/ui';
-import { GetCurrentUser, Logout as LogoutAPI, SetToken } from '../wailsjs/go/main/App';
+import { GetCurrentUser, Connect, Disconnect } from '../wailsjs/go/main/App';
 import { t } from './i18n';
-import { authFetch, SESSION_EXPIRED_EVENT } from './session';
-import LoginView, { type TokenData } from './components/LoginView';
+import { authFetch, setConnected } from './session';
+import LoginView from './components/LoginView';
 import FriendList from './components/FriendList';
 import RankingView from './components/RankingView';
 import PlayView from './components/PlayView';
@@ -34,65 +35,51 @@ export default function App() {
   // (deep navigation from Play's settled match / recent matches).
   const [careerFocusMatchId, setCareerFocusMatchId] = useState<number | null>(null);
 
-  // Declared before the effects that reference them (the compiler rules
-  // reject use-before-declaration inside effect bodies).
-  const fetchUserProfile = async () => {
-    try {
-      // authFetch transparently refreshes the access token on 401.
-      const resp = await authFetch(() => GetCurrentUser());
-      const userData = resp?.data ?? resp;
-      setUser(userData);
-    } catch (error) {
-      // Non-auth failures (e.g. the profile row is not provisioned until the
-      // first settled match) keep the session and render the empty profile.
-      console.error('Failed to fetch user profile:', error);
-      setUser(null);
-    }
-  };
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const attempt = useRef(0);
 
-  const handleLogout = async () => {
-    try {
-      await LogoutAPI();
-    } catch (error) {
-      console.error('Logout API call failed:', error);
-    }
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    setIsLoggedIn(false);
+  const reset = useCallback(() => {
+    attempt.current++;
+    setConnected(false);
     setUser(null);
+    setIsLoggedIn(false);
     setSelectedView('play');
-  };
+    setCareerFocusMatchId(null);
+    setBusy(false);
+    setError('');
+  }, []);
 
-  useEffect(() => {
-    // Check if user is already logged in
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      // Restore token to Go backend on refresh
-      SetToken(token).then(() => {
-        setIsLoggedIn(true);
-        fetchUserProfile();
-      }).catch(err => {
-        console.error('Failed to restore session:', err);
-        handleLogout();
-      });
+  const connect = useCallback(async () => {
+    const id = ++attempt.current;
+    setBusy(true);
+    setError('');
+    try {
+      await Connect();
+      if (id !== attempt.current) return;
+      setConnected(true);
+      setIsLoggedIn(true);
+      const response = await authFetch(() => GetCurrentUser()).catch(() => null);
+      if (id === attempt.current) setUser(response?.data ?? response);
+    } catch (err) {
+      if (id === attempt.current) setError(String(err));
+    } finally {
+      if (id === attempt.current) setBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    // Session expiry (refresh failed) returns the user to the login screen.
-    const onSessionExpired = () => {
-      handleLogout();
+    const off = EventsOn('arena:disconnected', reset);
+    const timer = setTimeout(() => void connect(), 0);
+    return () => {
+      clearTimeout(timer);
+      off();
     };
-    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
-    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
-  }, []);
+  }, [connect, reset]);
 
-  const handleLoginSuccess = (tokenData: TokenData) => {
-    localStorage.setItem('access_token', tokenData.access_token);
-    localStorage.setItem('refresh_token', tokenData.refresh_token);
-    setIsLoggedIn(true);
-    fetchUserProfile();
-    setSelectedView('play');
+  const handleLogout = () => {
+    reset();
+    void Disconnect();
   };
 
   const handleViewMatch = (id: number) => {
@@ -104,7 +91,7 @@ export default function App() {
     if (!isLoggedIn) {
       return (
         <>
-          <LoginView onLoginSuccess={handleLoginSuccess} />
+          <LoginView busy={busy} error={error} retry={connect} />
         </>
       );
     }

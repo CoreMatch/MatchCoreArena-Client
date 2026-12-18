@@ -26,8 +26,8 @@ func TestAPIServiceSendsBearerToken(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := NewAPIService(server.URL)
-	api.SetToken("test-token")
+	api := testAPI(server.URL)
+
 	if _, err := api.Get("/api/users/me"); err != nil {
 		t.Fatalf("Get failed: %v", err)
 	}
@@ -43,7 +43,7 @@ func TestAPIServiceErrorStatus(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := NewAPIService(server.URL)
+	api := testAPI(server.URL)
 	if _, err := api.Get("/api/users/me"); err == nil {
 		t.Fatal("expected error for 401 response, got nil")
 	}
@@ -66,7 +66,7 @@ func TestMatchServiceGetMyMatches(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewMatchService(NewAPIService(server.URL))
+	svc := NewMatchService(testAPI(server.URL))
 	matches, err := svc.GetMyMatches(1, 20)
 	if err != nil {
 		t.Fatalf("GetMyMatches failed: %v", err)
@@ -93,7 +93,7 @@ func TestMatchServiceGetMatch(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewMatchService(NewAPIService(server.URL))
+	svc := NewMatchService(testAPI(server.URL))
 	match, err := svc.GetMatch(42)
 	if err != nil {
 		t.Fatalf("GetMatch failed: %v", err)
@@ -118,7 +118,7 @@ func TestRankingServiceGetTopRankings(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewRankingService(NewAPIService(server.URL))
+	svc := NewRankingService(testAPI(server.URL))
 	top, err := svc.GetTopRankings("1v1", 50, 2)
 	if err != nil {
 		t.Fatalf("GetTopRankings failed: %v", err)
@@ -139,7 +139,7 @@ func TestRankingServiceGetTopRankingsLegacyArray(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewRankingService(NewAPIService(server.URL))
+	svc := NewRankingService(testAPI(server.URL))
 	top, err := svc.GetTopRankings("1v1", 100, 1)
 	if err != nil {
 		t.Fatalf("GetTopRankings legacy failed: %v", err)
@@ -158,7 +158,7 @@ func TestRankingServiceGetMyRanking(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewRankingService(NewAPIService(server.URL))
+	svc := NewRankingService(testAPI(server.URL))
 	ranking, err := svc.GetMyRanking("2v2", 1)
 	if err != nil {
 		t.Fatalf("GetMyRanking failed: %v", err)
@@ -177,7 +177,7 @@ func TestFriendServiceGetFriends(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewFriendService(NewAPIService(server.URL))
+	svc := NewFriendService(testAPI(server.URL))
 	friends, err := svc.GetFriends()
 	if err != nil {
 		t.Fatalf("GetFriends failed: %v", err)
@@ -196,80 +196,13 @@ func TestUserServiceGetCurrentUser(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewUserService(NewAPIService(server.URL))
+	svc := NewUserService(testAPI(server.URL))
 	user, err := svc.GetCurrentUser()
 	if err != nil {
 		t.Fatalf("GetCurrentUser failed: %v", err)
 	}
 	if user.UID != 7 || user.Level != 5 || user.RankScore != 1100 || user.WinsCount != 3 {
 		t.Fatalf("unexpected user: %+v", user)
-	}
-}
-
-func TestAuthServiceLogin(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/auth/login-ticket" || r.Method != http.MethodPost {
-			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
-		}
-		var req models.LoginRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			t.Errorf("failed to decode login request: %v", err)
-		}
-		if req.Email != "a@b.c" || req.Password != "pw" {
-			t.Errorf("unexpected login body: %+v", req)
-		}
-		w.Write(envelope(t, map[string]any{"totp_required": true, "login_ticket": "lt-1"}))
-	}))
-	defer server.Close()
-
-	svc := NewAuthService(NewAPIService(server.URL))
-	resp, err := svc.Login("a@b.c", "pw")
-	if err != nil {
-		t.Fatalf("Login failed: %v", err)
-	}
-	if !resp.Success {
-		t.Fatalf("expected success envelope, got %+v", resp)
-	}
-}
-
-func TestAuthServiceLogout(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/auth/logout" || r.Method != http.MethodPost {
-			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
-		}
-		w.Write(envelope(t, nil))
-	}))
-	defer server.Close()
-
-	svc := NewAuthService(NewAPIService(server.URL))
-	if err := svc.Logout(); err != nil {
-		t.Fatalf("Logout failed: %v", err)
-	}
-}
-
-func TestAuthServiceRefreshToken(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/auth/refresh" || r.Method != http.MethodPost {
-			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
-		}
-		var req models.RefreshRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			t.Errorf("failed to decode refresh request: %v", err)
-		}
-		if req.RefreshToken != "rt-1" {
-			t.Errorf("unexpected refresh token: %+v", req)
-		}
-		w.Write(envelope(t, models.TokenResponse{AccessToken: "at-2", RefreshToken: "rt-2", TokenType: "Bearer"}))
-	}))
-	defer server.Close()
-
-	svc := NewAuthService(NewAPIService(server.URL))
-	token, err := svc.RefreshToken("rt-1")
-	if err != nil {
-		t.Fatalf("RefreshToken failed: %v", err)
-	}
-	if token.AccessToken != "at-2" || token.RefreshToken != "rt-2" {
-		t.Fatalf("unexpected token response: %+v", token)
 	}
 }
 
@@ -292,7 +225,7 @@ func TestMatchmakingServiceJoinSolo(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewMatchmakingService(NewAPIService(server.URL))
+	svc := NewMatchmakingService(testAPI(server.URL))
 	entries, err := svc.Join("1v1", nil)
 	if err != nil {
 		t.Fatalf("Join failed: %v", err)
@@ -322,7 +255,7 @@ func TestMatchmakingServiceJoinParty(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewMatchmakingService(NewAPIService(server.URL))
+	svc := NewMatchmakingService(testAPI(server.URL))
 	entries, err := svc.Join("2v2", []string{"aaaa", "bbbb"})
 	if err != nil {
 		t.Fatalf("Join failed: %v", err)
@@ -341,7 +274,7 @@ func TestMatchmakingServiceLeave(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewMatchmakingService(NewAPIService(server.URL))
+	svc := NewMatchmakingService(testAPI(server.URL))
 	if err := svc.Leave(); err != nil {
 		t.Fatalf("Leave failed: %v", err)
 	}
@@ -370,7 +303,7 @@ func TestMatchmakingServiceStatus(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewMatchmakingService(NewAPIService(server.URL))
+	svc := NewMatchmakingService(testAPI(server.URL))
 	status, err := svc.Status()
 	if err != nil {
 		t.Fatalf("Status failed: %v", err)
@@ -402,7 +335,7 @@ func TestRankingServiceGetMyRankingNotFound(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewRankingService(NewAPIService(server.URL))
+	svc := NewRankingService(testAPI(server.URL))
 	ranking, err := svc.GetMyRanking("1v1", 1)
 	if err != nil {
 		t.Fatalf("expected the 404 mca_ranking_not_found to map to an empty result, got error: %v", err)
@@ -421,7 +354,7 @@ func TestRankingServiceGetMyRankingServerFault(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewRankingService(NewAPIService(server.URL))
+	svc := NewRankingService(testAPI(server.URL))
 	if _, err := svc.GetMyRanking("1v1", 1); err == nil {
 		t.Fatal("expected server fault to propagate as error, got nil")
 	}
@@ -431,7 +364,7 @@ func TestRankingServiceGetMyRankingTransportError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	server.Close()
 
-	svc := NewRankingService(NewAPIService(server.URL))
+	svc := NewRankingService(testAPI(server.URL))
 	if _, err := svc.GetMyRanking("1v1", 1); err == nil {
 		t.Fatal("expected transport error, got nil")
 	}
@@ -449,7 +382,7 @@ func TestRankingServiceGetRankingTiers(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewRankingService(NewAPIService(server.URL))
+	svc := NewRankingService(testAPI(server.URL))
 	tiers, err := svc.GetRankingTiers()
 	if err != nil {
 		t.Fatalf("GetRankingTiers failed: %v", err)
@@ -467,7 +400,7 @@ func TestRankingServiceGetRankingTiersEmpty(t *testing.T) {
 	}))
 	defer server.Close()
 
-	svc := NewRankingService(NewAPIService(server.URL))
+	svc := NewRankingService(testAPI(server.URL))
 	tiers, err := svc.GetRankingTiers()
 	if err != nil {
 		t.Fatalf("GetRankingTiers failed: %v", err)

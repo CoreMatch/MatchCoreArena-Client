@@ -23,35 +23,16 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	a.handler.SetContext(ctx)
-	a.handler.StartInterop()
+
 }
 
 // shutdown is called when the app exits.
 func (a *App) shutdown(ctx context.Context) {
-	a.handler.SuspendLocalSession()
-	a.handler.StopInterop()
+	a.handler.Disconnect()
 }
 
-// Auth methods
-func (a *App) Login(email, password string) (interface{}, error) {
-	return a.handler.Login(email, password)
-}
-
-func (a *App) VerifyTOTP(loginTicket, passcode string) (interface{}, error) {
-	return a.handler.VerifyTOTP(loginTicket, passcode)
-}
-
-func (a *App) RefreshToken(refreshToken string) (interface{}, error) {
-	return a.handler.RefreshToken(refreshToken)
-}
-
-func (a *App) Logout() error {
-	return a.handler.Logout()
-}
-
-func (a *App) SetToken(token string) error {
-	return a.handler.SetToken(token)
-}
+func (a *App) Connect() error { return a.handler.Connect() }
+func (a *App) Disconnect()    { a.handler.Disconnect() }
 
 // User methods
 func (a *App) GetCurrentUser() (interface{}, error) {
@@ -120,14 +101,10 @@ func (a *App) RejectPartyInvite(id int64) (interface{}, error) {
 	return a.handler.RejectPartyInvite(id)
 }
 
-// Match handoff methods (INTEROP-SPEC v1 sender side; loopback-only,
+// Match handoff methods (INTEROP-SPEC v1 sender side; authenticated local,
 // credential-free delivery of the settled match to SamuelClient)
 func (a *App) PrepareHandoff(matchID int64, matchType, mapName, serverHost string, serverPort int) (interface{}, error) {
 	return a.handler.PrepareHandoff(matchID, matchType, mapName, serverHost, serverPort)
-}
-
-func (a *App) GetHandoffStatus() (interface{}, error) {
-	return a.handler.GetHandoffStatus()
 }
 
 // Local settings (game server address used by the match handoff and the

@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	ipc "github.com/CoreMatch/SamuelClient/desktopipc"
 	"io"
 	"net/http"
 	"strings"
@@ -19,14 +21,21 @@ type APIService struct {
 	session    *APISession
 }
 
-// APISession pins authenticated work to a single locally installed credential.
-// It becomes unusable as soon as that credential is replaced or cleared.
-type APISession struct {
-	api    *APIService
-	token  string
-	ctx    context.Context
-	cancel context.CancelFunc
+type peer interface {
+	Context() context.Context
+	Acquire(context.Context) (ipc.Grant, error)
+	Handoff(context.Context, string, []byte) error
+	Subject() string
+	Close()
 }
+type APISession struct {
+	peer  peer
+	mu    sync.Mutex
+	grant ipc.Grant
+}
+
+var errExpired = errors.New("oauth_token_expired")
+var errRejected = errors.New("oauth_invalid_grant")
 
 func NewAPIService(baseURL string) *APIService {
 	return &APIService{
@@ -40,28 +49,63 @@ func NewAPIService(baseURL string) *APIService {
 	}
 }
 
-func (s *APIService) SetToken(token string) {
+func (s *APIService) Connect(ctx context.Context, lost func()) error {
 	s.sessionMu.Lock()
 	defer s.sessionMu.Unlock()
-	if s.session != nil && s.session.token == token {
-		return
+	if s.session != nil && s.session.peer.Context().Err() == nil {
+		return nil
 	}
-	s.detachSession()
-	if token != "" {
-		ctx, cancel := context.WithCancel(context.Background())
-		s.session = &APISession{api: s, token: token, ctx: ctx, cancel: cancel}
+	conn, err := ipc.Dial(ctx)
+	if err != nil {
+		return err
 	}
+	p := &APISession{peer: conn}
+	if _, err = p.token(""); err != nil {
+		conn.Close()
+		return err
+	}
+	s.session = p
+	go func() {
+		defer func() {
+			s.sessionMu.Lock()
+			if s.session == p {
+				s.session = nil
+				lost()
+			}
+			s.sessionMu.Unlock()
+			p.clear()
+		}()
+		for {
+			p.mu.Lock()
+			until := time.Until(p.grant.Expires)
+			p.mu.Unlock()
+			select {
+			case <-conn.Context().Done():
+				return
+			case <-time.After(until):
+				if _, err := p.token(""); err != nil {
+					return
+				}
+			}
+		}
+	}()
+	return nil
 }
 
-// detachSession requires sessionMu.
-func (s *APIService) detachSession() string {
-	if s.session == nil {
-		return ""
-	}
-	token := s.session.token
-	s.session.cancel()
+func (p *APISession) clear() {
+	p.peer.Close()
+	p.mu.Lock()
+	p.grant = ipc.Grant{}
+	p.mu.Unlock()
+}
+func (s *APIService) Disconnect() {
+	s.sessionMu.Lock()
+	p := s.session
 	s.session = nil
-	return token
+	s.sessionMu.Unlock()
+	if p != nil {
+		p.clear()
+	}
 }
 
 func (s *APIService) CurrentSession() *APISession {
@@ -70,14 +114,63 @@ func (s *APIService) CurrentSession() *APISession {
 	return s.session
 }
 
-func (p *APISession) Context() context.Context { return p.ctx }
-
-func (s *APIService) makeAuthenticatedRequest(method, endpoint string, body interface{}) ([]byte, error) {
-	token := ""
-	if session := s.CurrentSession(); session != nil {
-		token = session.token
+func (p *APISession) token(rejected string) (string, error) {
+	if p == nil {
+		return "", ipc.ErrMissing
 	}
-	return s.makeRequestWithClient(context.Background(), method, endpoint, body, s.httpClient, token, 0)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	ctx := p.peer.Context()
+	if ctx.Err() != nil {
+		return "", ipc.ErrMissing
+	}
+	if p.grant.Token != rejected && p.grant.Expires.After(time.Now()) {
+		return p.grant.Token, nil
+	}
+	g, err := p.peer.Acquire(ctx)
+	if err != nil || g.Subject != p.peer.Subject() || g.Token == "" || g.Token == rejected || !g.Expires.After(time.Now()) || ctx.Err() != nil {
+		p.peer.Close()
+		p.grant = ipc.Grant{}
+		return "", ipc.ErrMissing
+	}
+	p.grant = g
+	return g.Token, nil
+}
+
+func (p *APISession) Deliver(id string, data []byte) error {
+	if _, err := p.token(""); err != nil {
+		return err
+	}
+	return p.peer.Handoff(p.peer.Context(), id, data)
+}
+func (s *APIService) makeAuthenticatedRequest(method, endpoint string, body interface{}) ([]byte, error) {
+	p := s.CurrentSession()
+	token, err := p.token("")
+	if err != nil {
+		return nil, err
+	}
+	ctx := p.peer.Context()
+	send := func() ([]byte, error) {
+		return s.makeRequestWithClient(ctx, method, endpoint, body, s.httpClient, token, 8<<20)
+	}
+	data, err := send()
+	if errors.Is(err, errExpired) {
+		token, err = p.token(token)
+		if err != nil {
+			return nil, err
+		}
+		if method != "GET" {
+			return nil, errExpired
+		}
+		data, err = send()
+	}
+	if errors.Is(err, errRejected) || errors.Is(err, errExpired) {
+		p.clear()
+	}
+	if ctx.Err() != nil || s.CurrentSession() != p {
+		return nil, ipc.ErrMissing
+	}
+	return data, err
 }
 
 func (s *APIService) makeRequestWithClient(
@@ -127,6 +220,15 @@ func (s *APIService) makeRequestWithClient(
 		return nil, fmt.Errorf("API response exceeds %d bytes", maxResponseBytes)
 	}
 
+	if resp.StatusCode == http.StatusUnauthorized {
+		var failure struct {
+			Code string `json:"code"`
+		}
+		if json.Unmarshal(respBody, &failure) == nil && failure.Code == "oauth_token_expired" {
+			return nil, errExpired
+		}
+		return nil, errRejected
+	}
 	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(respBody))
 	}

@@ -6,6 +6,14 @@ export function AcceptPartyInvite(arg1) {
   return window['go']['main']['App']['AcceptPartyInvite'](arg1);
 }
 
+export function Connect() {
+  return window['go']['main']['App']['Connect']();
+}
+
+export function Disconnect() {
+  return window['go']['main']['App']['Disconnect']();
+}
+
 export function GetCurrentUser() {
   return window['go']['main']['App']['GetCurrentUser']();
 }
@@ -16,10 +24,6 @@ export function GetFriends() {
 
 export function GetGameServerConfig() {
   return window['go']['main']['App']['GetGameServerConfig']();
-}
-
-export function GetHandoffStatus() {
-  return window['go']['main']['App']['GetHandoffStatus']();
 }
 
 export function GetMatch(arg1) {
@@ -58,24 +62,12 @@ export function LeaveMatchmaking() {
   return window['go']['main']['App']['LeaveMatchmaking']();
 }
 
-export function Login(arg1, arg2) {
-  return window['go']['main']['App']['Login'](arg1, arg2);
-}
-
-export function Logout() {
-  return window['go']['main']['App']['Logout']();
-}
-
 export function MyPartyInvites() {
   return window['go']['main']['App']['MyPartyInvites']();
 }
 
 export function PrepareHandoff(arg1, arg2, arg3, arg4, arg5) {
   return window['go']['main']['App']['PrepareHandoff'](arg1, arg2, arg3, arg4, arg5);
-}
-
-export function RefreshToken(arg1) {
-  return window['go']['main']['App']['RefreshToken'](arg1);
 }
 
 export function RejectPartyInvite(arg1) {
@@ -88,12 +80,4 @@ export function RejoinBedWars(arg1) {
 
 export function SetGameServerConfig(arg1, arg2) {
   return window['go']['main']['App']['SetGameServerConfig'](arg1, arg2);
-}
-
-export function SetToken(arg1) {
-  return window['go']['main']['App']['SetToken'](arg1);
-}
-
-export function VerifyTOTP(arg1, arg2) {
-  return window['go']['main']['App']['VerifyTOTP'](arg1, arg2);
 }

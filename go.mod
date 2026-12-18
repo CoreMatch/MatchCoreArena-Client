@@ -3,15 +3,14 @@ module MatchCoreArena-Client
 go 1.26.10
 
 require (
-	github.com/gofrs/flock v0.13.0
+	github.com/CoreMatch/SamuelClient/desktopipc v0.0.0-20261218094418-bf5ea937c844
 	github.com/wailsapp/wails/v2 v2.17.2
-	github.com/zalando/go-keyring v0.2.8
 )
 
 require (
 	git.sr.ht/~jackmordaunt/go-toast/v2 v2.0.3 // indirect
+	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/bep/debounce v1.2.1 // indirect
-	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect

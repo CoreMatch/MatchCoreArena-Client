@@ -6,22 +6,22 @@ import (
 	"MatchCoreArena-Client/internal/services"
 	"context"
 	"fmt"
+	ipc "github.com/CoreMatch/SamuelClient/desktopipc"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"sync"
 )
 
 type AppHandler struct {
-	ctx          context.Context
-	config       *config.Config
-	cfgMu        sync.Mutex
-	api          *services.APIService
-	auth         *services.AuthService
-	user         *services.UserService
-	friend       *services.FriendService
-	ranking      *services.RankingService
-	match        *services.MatchService
-	matchmaking  *services.MatchmakingService
-	authChangeMu sync.Mutex
-	interop      *interop.Manager
+	ctx    context.Context
+	config *config.Config
+	cfgMu  sync.Mutex
+	api    *services.APIService
+
+	user        *services.UserService
+	friend      *services.FriendService
+	ranking     *services.RankingService
+	match       *services.MatchService
+	matchmaking *services.MatchmakingService
 }
 
 func NewAppHandler() *AppHandler {
@@ -29,24 +29,17 @@ func NewAppHandler() *AppHandler {
 	if cfg == nil {
 		cfg = &config.Config{ServerURL: "https://arena.mcnb.dev/"}
 	}
-	api := services.NewAPIService(cfg.ServerURL)
+	api := services.NewAPIService("https://arena.mcnb.dev/")
 
 	h := &AppHandler{
-		config:      cfg,
-		api:         api,
-		auth:        services.NewAuthService(api),
+		config: cfg,
+		api:    api,
+
 		user:        services.NewUserService(api),
 		friend:      services.NewFriendService(api),
 		ranking:     services.NewRankingService(api),
 		match:       services.NewMatchService(api),
 		matchmaking: services.NewMatchmakingService(api),
-	}
-
-	// Sender side of the match handoff protocol (INTEROP-SPEC v1). A failure
-	// here (e.g. no writable runtime dir) only disables the handoff, never
-	// the rest of the client.
-	if mgr, err := interop.NewManager(h.currentGameServer); err == nil {
-		h.interop = mgr
 	}
 
 	return h
@@ -56,52 +49,11 @@ func (h *AppHandler) SetContext(ctx context.Context) {
 	h.ctx = ctx
 }
 
-// StartInterop publishes the sender discovery file and loopback listener.
-func (h *AppHandler) StartInterop() {
-	if h.interop != nil {
-		_ = h.interop.Start()
-	}
+func (h *AppHandler) Connect() error {
+	return h.api.Connect(h.ctx, func() { runtime.EventsEmit(h.ctx, "arena:disconnected") })
 }
+func (h *AppHandler) Disconnect() { h.api.Disconnect() }
 
-// StopInterop removes the discovery file and closes the listener.
-func (h *AppHandler) StopInterop() {
-	if h.interop != nil {
-		h.interop.Stop()
-	}
-}
-
-func (h *AppHandler) SetToken(token string) error {
-	h.authChangeMu.Lock()
-	defer h.authChangeMu.Unlock()
-	h.api.SetToken(token)
-	return nil
-}
-
-// SuspendLocalSession cancels unfinished launch work at desktop shutdown.
-func (h *AppHandler) SuspendLocalSession() {
-	h.api.SetToken("")
-}
-
-// Auth methods
-func (h *AppHandler) Login(email, password string) (interface{}, error) {
-	return h.auth.Login(email, password)
-}
-
-func (h *AppHandler) VerifyTOTP(loginTicket, passcode string) (interface{}, error) {
-	return h.auth.VerifyTOTP(loginTicket, passcode)
-}
-
-func (h *AppHandler) RefreshToken(refreshToken string) (interface{}, error) {
-	return h.auth.RefreshToken(refreshToken)
-}
-
-func (h *AppHandler) Logout() error {
-	h.authChangeMu.Lock()
-	defer h.authChangeMu.Unlock()
-	return h.auth.Logout()
-}
-
-// User methods
 func (h *AppHandler) GetCurrentUser() (interface{}, error) {
 	return h.user.GetCurrentUser()
 }
@@ -183,23 +135,7 @@ func (h *AppHandler) RejectPartyInvite(id int64) (interface{}, error) {
 // the formed group (may be empty); the local game-server configuration is
 // the fallback.
 func (h *AppHandler) PrepareHandoff(matchID int64, matchType, mapName, serverHost string, serverPort int) (interface{}, error) {
-	if h.interop == nil {
-		return nil, fmt.Errorf("match handoff is unavailable on this system")
-	}
-	return h.interop.PrepareHandoff(interop.MatchInfo{
-		MatchID:    matchID,
-		MatchType:  matchType,
-		MapName:    mapName,
-		ServerHost: serverHost,
-		ServerPort: serverPort,
-	}), nil
-}
-
-func (h *AppHandler) GetHandoffStatus() (interface{}, error) {
-	if h.interop == nil {
-		return nil, fmt.Errorf("match handoff is unavailable on this system")
-	}
-	return h.interop.Status(), nil
+	return interop.Send(h.api.CurrentSession(), interop.MatchInfo{MatchID: matchID, MatchType: matchType, MapName: mapName, ServerHost: serverHost, ServerPort: serverPort}, h.currentGameServer())
 }
 
 func (h *AppHandler) GetGameServerConfig() (interface{}, error) {
@@ -229,16 +165,20 @@ func (h *AppHandler) currentGameServer() interop.GameServer {
 }
 
 func (h *AppHandler) RejoinBedWars(groupID int64) (interface{}, error) {
-	if h.interop == nil {
-		return nil, fmt.Errorf("match handoff is unavailable on this system")
+	session := h.api.CurrentSession()
+	if session == nil {
+		return nil, ipc.ErrMissing
 	}
 	entry, err := h.matchmaking.Rejoin(groupID)
 	if err != nil {
 		return nil, err
 	}
-	return h.interop.PrepareHandoff(interop.MatchInfo{
+	if session != h.api.CurrentSession() {
+		return nil, ipc.ErrMissing
+	}
+	return interop.Send(session, interop.MatchInfo{
 		GroupID: entry.GroupID, MatchType: entry.MatchType, ProfileUUID: entry.ProfileUUID,
 		ServerHost: entry.PublicJoinTarget.Host, ServerPort: entry.PublicJoinTarget.Port,
 		GameVersion: entry.GameVersion, ExpiresAt: entry.ExpiresAt,
-	}), nil
+	}, interop.GameServer{})
 }

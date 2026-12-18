@@ -3,13 +3,15 @@
 
 export function AcceptPartyInvite(arg1:number):Promise<any>;
 
+export function Connect():Promise<void>;
+
+export function Disconnect():Promise<void>;
+
 export function GetCurrentUser():Promise<any>;
 
 export function GetFriends():Promise<any>;
 
 export function GetGameServerConfig():Promise<any>;
-
-export function GetHandoffStatus():Promise<any>;
 
 export function GetMatch(arg1:number):Promise<any>;
 
@@ -29,22 +31,12 @@ export function JoinMatchmaking(arg1:string,arg2:Array<string>):Promise<any>;
 
 export function LeaveMatchmaking():Promise<void>;
 
-export function Login(arg1:string,arg2:string):Promise<any>;
-
-export function Logout():Promise<void>;
-
 export function MyPartyInvites():Promise<any>;
 
 export function PrepareHandoff(arg1:number,arg2:string,arg3:string,arg4:string,arg5:number):Promise<any>;
-
-export function RefreshToken(arg1:string):Promise<any>;
 
 export function RejectPartyInvite(arg1:number):Promise<any>;
 
 export function RejoinBedWars(arg1:number):Promise<any>;
 
 export function SetGameServerConfig(arg1:string,arg2:number):Promise<void>;
-
-export function SetToken(arg1:string):Promise<void>;
-
-export function VerifyTOTP(arg1:string,arg2:string):Promise<any>;

@@ -27,7 +27,7 @@ func TestAppCreation(t *testing.T) {
 func TestAppBoundSurfaceIsReadOnly(t *testing.T) {
 	allowed := map[string]struct{}{
 		// Session auth
-		"Login": {}, "VerifyTOTP": {}, "RefreshToken": {}, "Logout": {}, "SetToken": {},
+		"Connect": {}, "Disconnect": {},
 		// Read-only queries
 		"GetCurrentUser": {}, "GetFriends": {},
 		"GetTopRankings": {}, "GetMyRanking": {},
@@ -43,7 +43,7 @@ func TestAppBoundSurfaceIsReadOnly(t *testing.T) {
 		"AcceptPartyInvite": {}, "RejectPartyInvite": {},
 		// Local match handoff (loopback IPC, credential-free) + local settings
 		// RejoinBedWars reads the caller's current assignment before local handoff.
-		"PrepareHandoff": {}, "GetHandoffStatus": {}, "RejoinBedWars": {},
+		"PrepareHandoff": {}, "RejoinBedWars": {},
 		"GetGameServerConfig": {}, "SetGameServerConfig": {},
 	}
 

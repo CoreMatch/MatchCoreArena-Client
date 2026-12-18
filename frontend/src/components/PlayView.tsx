@@ -24,7 +24,6 @@ import {
   GetMyMatches,
   PrepareHandoff,
   RejoinBedWars,
-  GetHandoffStatus,
 } from '../../wailsjs/go/main/App';
 import { t } from '../i18n';
 import { authFetch } from '../session';
@@ -105,7 +104,7 @@ interface HandoffStatus {
 type QueuePhase = 'idle' | 'joining' | 'queued' | 'found' | 'in_match' | 'settled' | 'expired';
 
 const POLL_MS = 3000;
-const HANDOFF_POLL_MS = 2000;
+
 
 // The arena API exposes no Minecraft UUID for the signed-in player, so the
 // party roster's self entry is entered once and remembered locally.
@@ -460,22 +459,6 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     }
   }, [bedWarsRooms, phase, settledMatch, activeGroup, startHandoff]);
 
-  // Poll transient handoff states until delivery settles.
-  useEffect(() => {
-    if (!handoff || (handoff.state !== 'delivering' && handoff.state !== 'waiting_receiver')) {
-      return;
-    }
-    const handle = setInterval(async () => {
-      try {
-        const resp = await authFetch(() => GetHandoffStatus());
-        setHandoff((resp?.data ?? resp) as HandoffStatus);
-      } catch {
-        // transient — the next tick retries
-      }
-    }, HANDOFF_POLL_MS);
-    return () => clearInterval(handle);
-  }, [handoff?.state]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const rejoinBedWars = async () => {
     if (!joinableGroup || rejoinPending.current) return;
     rejoinPending.current = true;
@@ -483,11 +466,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     setErrorDetail(null);
     setRejoining(true);
     try {
-      let result = (await authFetch(() => RejoinBedWars(joinableGroup))) as HandoffStatus;
-      while (result.state === 'delivering' || result.state === 'waiting_receiver') {
-        await new Promise(resolve => setTimeout(resolve, HANDOFF_POLL_MS));
-        result = (await GetHandoffStatus()) as HandoffStatus;
-      }
+      const result = (await authFetch(() => RejoinBedWars(joinableGroup))) as HandoffStatus;
       if (result.state !== 'delivered') {
         const address = result.host && result.port ? ` (${result.host}:${result.port})` : '';
         throw new Error((result.detail ?? result.state) + address);
@@ -983,15 +962,6 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
 
                 {handoff.host && handoff.port && handoff.state !== 'delivered' && (
                   <div className="mt-5 flex flex-wrap items-center gap-3">
-                    {!handoff.game_reachable && (
-                      <span
-                        title={msg.handoff.gameUnreachable}
-                        className="flex cursor-help items-center gap-1.5 text-sm font-medium text-warn"
-                      >
-                        <Asset id="icon-warning" size={15} />
-                        {msg.handoff.gameUnreachableShort}
-                      </span>
-                    )}
                     <span
                       title={msg.handoff.manualJoinHint}
                       className="cursor-help rounded-md bg-base px-4 py-2 font-mono text-base text-ink"

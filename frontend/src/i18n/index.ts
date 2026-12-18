@@ -29,7 +29,7 @@ const en = {
     team: 'Team',
     pts: 'pts',
     profile: 'Profile',
-    logout: 'Logout',
+    logout: 'Disconnect',
     // {data} is replaced by the failing dataset name (see the data* keys).
     loadErrorTemplate: "Couldn't load {data}. Check your connection and try again.",
     dataMatches: 'your match history',
@@ -207,18 +207,6 @@ const en = {
     statusAccepted: 'Accepted',
     statusRejected: 'Rejected',
     statusExpired: 'Expired',
-  },
-  login: {
-    failed: 'Sign-in failed. Check your credentials and try again.',
-    totpInvalid: 'Invalid code. Enter the 6-digit code from your authenticator.',
-    subtitle: 'Sign in to your account',
-    email: 'Email',
-    password: 'Password',
-    signIn: 'Sign In',
-    totpPrompt: 'Enter the 6-digit code',
-    totpCode: 'TOTP Code',
-    verify: 'Verify',
-    forgotPassword: 'Forgot password?',
   },
   settings: {
     title: 'Settings',
