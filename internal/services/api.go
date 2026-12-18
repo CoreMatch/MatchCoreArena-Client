@@ -24,6 +24,7 @@ type APIService struct {
 type peer interface {
 	Context() context.Context
 	Acquire(context.Context) (ipc.Grant, error)
+	Reacquire(context.Context) (ipc.Grant, error)
 	Handoff(context.Context, string, []byte) error
 	Subject() string
 	Close()
@@ -127,7 +128,11 @@ func (p *APISession) token(rejected string) (string, error) {
 	if p.grant.Token != rejected && p.grant.Expires.After(time.Now()) {
 		return p.grant.Token, nil
 	}
-	g, err := p.peer.Acquire(ctx)
+	issue := p.peer.Acquire
+	if rejected != "" {
+		issue = p.peer.Reacquire
+	}
+	g, err := issue(ctx)
 	if err != nil || g.Subject != p.peer.Subject() || g.Token == "" || g.Token == rejected || !g.Expires.After(time.Now()) || ctx.Err() != nil {
 		p.peer.Close()
 		p.grant = ipc.Grant{}

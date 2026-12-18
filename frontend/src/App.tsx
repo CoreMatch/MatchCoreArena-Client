@@ -62,7 +62,7 @@ export default function App() {
       const response = await authFetch(() => GetCurrentUser()).catch(() => null);
       if (id === attempt.current) setUser(response?.data ?? response);
     } catch (err) {
-      if (id === attempt.current) setError(String(err));
+      if (id === attempt.current) setError(err instanceof Error ? err.message : String(err));
     } finally {
       if (id === attempt.current) setBusy(false);
     }

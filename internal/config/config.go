@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	ipc "github.com/CoreMatch/SamuelClient/desktopipc"
 	"os"
 	"path/filepath"
 )
@@ -83,5 +84,9 @@ func SaveConfig(config *Config) error {
 
 func getConfigPath() string {
 	homeDir, _ := os.UserHomeDir()
-	return filepath.Join(homeDir, ".matchcorearena", "config.json")
+	dir := ".matchcorearena"
+	if ipc.Channel == "development" {
+		dir += "-dev"
+	}
+	return filepath.Join(homeDir, dir, "config.json")
 }

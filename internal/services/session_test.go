@@ -21,11 +21,13 @@ func (p *testPeer) Context() context.Context { return p.ctx }
 func (p *testPeer) Close()                   { p.cancel() }
 func (p *testPeer) Subject() string          { return "owner" }
 func (p *testPeer) Acquire(context.Context) (ipc.Grant, error) {
+	p.calls.Add(1)
 	token := "test-token"
-	if p.calls.Add(1) > 1 {
-		token = "replacement"
-	}
 	return ipc.Grant{Subject: "owner", Token: token, Expires: time.Now().Add(time.Minute)}, nil
+}
+func (p *testPeer) Reacquire(context.Context) (ipc.Grant, error) {
+	p.calls.Add(1)
+	return ipc.Grant{Subject: "owner", Token: "replacement", Expires: time.Now().Add(time.Minute)}, nil
 }
 func (p *testPeer) Handoff(context.Context, string, []byte) error { return nil }
 func testAPI(base string) *APIService {

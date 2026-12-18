@@ -24,6 +24,7 @@ func TestServerURLPrecedence(t *testing.T) {
 
 	setHome := func(t *testing.T, home string) {
 		t.Helper()
+		t.Setenv("USERPROFILE", home)
 		orig := os.Getenv("HOME")
 		if err := os.Setenv("HOME", home); err != nil {
 			t.Fatal(err)
@@ -33,7 +34,7 @@ func TestServerURLPrecedence(t *testing.T) {
 
 	writeConfig := func(t *testing.T, home, content string) {
 		t.Helper()
-		cfgDir := filepath.Join(home, ".matchcorearena")
+		cfgDir := filepath.Join(home, filepath.Base(filepath.Dir(getConfigPath())))
 		if err := os.MkdirAll(cfgDir, 0755); err != nil {
 			t.Fatalf("mkdir: %v", err)
 		}
