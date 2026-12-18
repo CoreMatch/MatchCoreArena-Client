@@ -1,5 +1,7 @@
 # 0012. Match Handoff Sender (INTEROP-SPEC v1)
 
+> Historical decision. For current authentication, storage and handoff behavior see internal/services/api.go::Connect and internal/interop/interop.go::Send and the unified launcher spec in MC-Contract.
+
 ## Status
 Accepted
 
@@ -53,11 +55,11 @@ a loopback-only, token-authenticated channel plus a credential-free
   by 0011; they are local IPC/settings, not arena-server writes.
 
 ## Evidence
-- internal/interop/interop.go::Manager (discovery, listener, payload, delivery state machine)
-- internal/interop/interop.go::openDeepLink (xdg-open on Linux; documented gap elsewhere)
+- internal/interop/interop.go:L146 @ 76b4a9f (discovery, listener, payload, delivery state machine)
+- internal/interop/interop.go:L327 @ 76b4a9f (xdg-open on Linux; documented gap elsewhere)
 - internal/interop/interop.go::validHost (receiver-side host gate mirrored)
 - internal/handlers/app.go::PrepareHandoff (bindings into the interop manager)
 - frontend/src/components/PlayView.tsx::startHandoff (auto-delivery on settle, manual join fallback)
 - frontend/src/components/SettingsView.tsx::saveGameServer (game server address settings)
-- internal/interop/interop_test.go::TestPushFlowDelivers (flow A), internal/interop/interop_test.go::TestPullFlowServesOnce (one-time pull), internal/interop/interop_test.go::TestStaleDiscoveryIgnored (dead-pid discovery rejected)
+- internal/interop/interop_test.go:L62 @ 76b4a9f (flow A), internal/interop/interop_test.go:L187 @ 76b4a9f (one-time pull), internal/interop/interop_test.go:L256 @ 76b4a9f (dead-pid discovery rejected)
 - Cross-repo (read-only): /home/lnb/Desktop/HA/matchcore/INTEROP-SPEC.md (protocol v1), /home/lnb/Desktop/HA/matchcore/SamuelClient (receiver implementation, be25fab)
