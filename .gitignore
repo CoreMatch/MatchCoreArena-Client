@@ -121,3 +121,8 @@ build/bin/
 frontend/dist/
 MC-Contract
 .trae
+# Default resources materialized by Wails during local desktop builds
+/build/appicon.png
+/build/windows/icon.ico
+/build/windows/info.json
+/build/windows/wails.exe.manifest
