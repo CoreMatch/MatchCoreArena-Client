@@ -1,17 +1,15 @@
 import { useState, useEffect } from 'react';
 import { LogOut, User } from 'lucide-react';
-import { Asset, Banner, Menu, MenuItem, MenuSeparator, Icon, type AssetId } from '@ha/ui';
+import { Asset, Menu, MenuItem, MenuSeparator, Icon, type AssetId } from '@ha/ui';
 import { GetCurrentUser, Logout as LogoutAPI, SetToken } from '../wailsjs/go/main/App';
 import { t } from './i18n';
-import { authFetch, isUnauthorizedError, refreshSession, SESSION_EXPIRED_EVENT } from './session';
+import { authFetch, SESSION_EXPIRED_EVENT } from './session';
 import LoginView, { type TokenData } from './components/LoginView';
 import FriendList from './components/FriendList';
 import RankingView from './components/RankingView';
 import PlayView from './components/PlayView';
 import SettingsView from './components/SettingsView';
 import MyMatchesView from './components/MyMatchesView';
-import RWLauncher from './components/RWLauncher';
-import RWBindingConsent from './components/RWBindingConsent';
 import type { UserProfile } from './types';
 
 interface NavItem {
@@ -30,7 +28,6 @@ const navItems: NavItem[] = [
 
 export default function App() {
   const [selectedView, setSelectedView] = useState<string>('play');
-  const [logoutError, setLogoutError] = useState('');
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   // When set, Career opens this match's detail as soon as it renders
@@ -54,20 +51,9 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    setLogoutError('');
     try {
-      try {
-        await LogoutAPI();
-      } catch (error) {
-        if (!/Gyllir|Armorial RW/.test(String(error)) || !isUnauthorizedError(error) || !(await refreshSession())) throw error;
-        await LogoutAPI();
-      }
+      await LogoutAPI();
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (/Gyllir|Armorial RW/.test(message)) {
-        setLogoutError(message);
-        return;
-      }
       console.error('Logout API call failed:', error);
     }
     localStorage.removeItem('access_token');
@@ -119,7 +105,6 @@ export default function App() {
       return (
         <>
           <LoginView onLoginSuccess={handleLoginSuccess} />
-          <div className="mx-auto mb-8 max-w-lg"><RWLauncher signedIn={false} /></div>
         </>
       );
     }
@@ -153,7 +138,6 @@ export default function App() {
 
   return (
     <div className="flex h-screen bg-base text-ink">
-      {isLoggedIn && <RWBindingConsent />}
       {/* Persistent sidebar */}
       {isLoggedIn && (
         <aside className="fixed inset-y-0 left-0 z-10 flex w-64 flex-col border-r border-edge bg-panel">
@@ -223,7 +207,6 @@ export default function App() {
 
       {/* Main content — single column, generous margins */}
       <main className={`flex-1 overflow-y-auto ${isLoggedIn ? 'ml-64' : ''}`}>
-        {logoutError && <Banner tone="danger">{logoutError}</Banner>}
         <div className="mx-auto max-w-6xl px-12 py-10">{renderContent()}</div>
       </main>
     </div>

@@ -6,10 +6,6 @@ export function AcceptPartyInvite(arg1) {
   return window['go']['main']['App']['AcceptPartyInvite'](arg1);
 }
 
-export function AnswerRWBindingPrompt(arg1, arg2) {
-  return window['go']['main']['App']['AnswerRWBindingPrompt'](arg1, arg2);
-}
-
 export function GetCurrentUser() {
   return window['go']['main']['App']['GetCurrentUser']();
 }
@@ -42,18 +38,6 @@ export function GetMyRanking(arg1, arg2) {
   return window['go']['main']['App']['GetMyRanking'](arg1, arg2);
 }
 
-export function GetRWBindingPrompt() {
-  return window['go']['main']['App']['GetRWBindingPrompt']();
-}
-
-export function GetRWLaunchSettings() {
-  return window['go']['main']['App']['GetRWLaunchSettings']();
-}
-
-export function GetRWLobbies() {
-  return window['go']['main']['App']['GetRWLobbies']();
-}
-
 export function GetRankingTiers() {
   return window['go']['main']['App']['GetRankingTiers']();
 }
@@ -68,10 +52,6 @@ export function InviteParty(arg1, arg2) {
 
 export function JoinMatchmaking(arg1, arg2) {
   return window['go']['main']['App']['JoinMatchmaking'](arg1, arg2);
-}
-
-export function LaunchRW(arg1) {
-  return window['go']['main']['App']['LaunchRW'](arg1);
 }
 
 export function LeaveMatchmaking() {
@@ -106,10 +86,6 @@ export function RejoinBedWars(arg1) {
   return window['go']['main']['App']['RejoinBedWars'](arg1);
 }
 
-export function SelectRWGameDirectory() {
-  return window['go']['main']['App']['SelectRWGameDirectory']();
-}
-
 export function SetGameServerConfig(arg1, arg2) {
   return window['go']['main']['App']['SetGameServerConfig'](arg1, arg2);
 }
@@ -120,16 +96,4 @@ export function SetToken(arg1) {
 
 export function VerifyTOTP(arg1, arg2) {
   return window['go']['main']['App']['VerifyTOTP'](arg1, arg2);
-}
-
-export function GetArmorialRWSelection() {
-  return window['go']['main']['App']['GetArmorialRWSelection']();
-}
-
-export function CreateArmorialRWProfile(arg1) {
-  return window['go']['main']['App']['CreateArmorialRWProfile'](arg1);
-}
-
-export function LaunchArmorialRW(arg1) {
-  return window['go']['main']['App']['LaunchArmorialRW'](arg1);
 }

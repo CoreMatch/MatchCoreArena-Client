@@ -4,7 +4,6 @@ import { Banner, Button, Field, Icon, Input, Panel, Select } from '@ha/ui';
 import { GetGameServerConfig, SetGameServerConfig } from '../../wailsjs/go/main/App';
 import { t } from '../i18n';
 import type { UserProfile } from '../types';
-import RWLauncher from './RWLauncher';
 
 interface SettingsViewProps {
   user: UserProfile | null;
@@ -54,7 +53,6 @@ export default function SettingsView({ user }: SettingsViewProps) {
     <div className="space-y-8">
       <h1 className="text-display font-bold tracking-tight text-ink">{msg.settings.title}</h1>
 
-      <RWLauncher signedIn />
 
       {/* Account */}
       <Panel className="p-8">

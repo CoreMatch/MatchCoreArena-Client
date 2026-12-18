@@ -3,7 +3,6 @@ package handlers
 import (
 	"MatchCoreArena-Client/internal/config"
 	"MatchCoreArena-Client/internal/interop"
-	"MatchCoreArena-Client/internal/rwlaunch"
 	"MatchCoreArena-Client/internal/services"
 	"context"
 	"fmt"
@@ -11,25 +10,18 @@ import (
 )
 
 type AppHandler struct {
-	ctx              context.Context
-	config           *config.Config
-	cfgMu            sync.Mutex
-	api              *services.APIService
-	auth             *services.AuthService
-	user             *services.UserService
-	friend           *services.FriendService
-	ranking          *services.RankingService
-	match            *services.MatchService
-	matchmaking      *services.MatchmakingService
-	rw               *services.RWService
-	armorial         *services.ArmorialRW
-	armorialSetupErr error
-	authChangeMu     sync.Mutex
-	rwMu             sync.Mutex
-	rwProcess        *rwlaunch.GameProcess
-	rwConsentMu      sync.Mutex
-	rwConsent        *rwConsentPrompt
-	interop          *interop.Manager
+	ctx          context.Context
+	config       *config.Config
+	cfgMu        sync.Mutex
+	api          *services.APIService
+	auth         *services.AuthService
+	user         *services.UserService
+	friend       *services.FriendService
+	ranking      *services.RankingService
+	match        *services.MatchService
+	matchmaking  *services.MatchmakingService
+	authChangeMu sync.Mutex
+	interop      *interop.Manager
 }
 
 func NewAppHandler() *AppHandler {
@@ -48,11 +40,6 @@ func NewAppHandler() *AppHandler {
 		ranking:     services.NewRankingService(api),
 		match:       services.NewMatchService(api),
 		matchmaking: services.NewMatchmakingService(api),
-		rw:          services.NewRWService(api),
-	}
-
-	if cfg.RWArmorial != nil {
-		h.armorial, h.armorialSetupErr = services.NewArmorialRW(api, *cfg.RWArmorial)
 	}
 
 	// Sender side of the match handoff protocol (INTEROP-SPEC v1). A failure
@@ -86,11 +73,6 @@ func (h *AppHandler) StopInterop() {
 func (h *AppHandler) SetToken(token string) error {
 	h.authChangeMu.Lock()
 	defer h.authChangeMu.Unlock()
-	if h.armorial != nil {
-		if err := h.armorial.BeforeTransition(token); err != nil {
-			return err
-		}
-	}
 	h.api.SetToken(token)
 	return nil
 }
@@ -116,11 +98,6 @@ func (h *AppHandler) RefreshToken(refreshToken string) (interface{}, error) {
 func (h *AppHandler) Logout() error {
 	h.authChangeMu.Lock()
 	defer h.authChangeMu.Unlock()
-	if h.armorial != nil {
-		if err := h.armorial.BeforeTransition(""); err != nil {
-			return err
-		}
-	}
 	return h.auth.Logout()
 }
 
@@ -169,10 +146,6 @@ func (h *AppHandler) LeaveMatchmaking() error {
 
 func (h *AppHandler) GetMatchmakingStatus() (interface{}, error) {
 	return h.matchmaking.Status()
-}
-
-func (h *AppHandler) GetRWLobbies() (interface{}, error) {
-	return h.rw.ListLobbies()
 }
 
 // Party invite methods (contract 1.11.0). The invite flow is a precondition

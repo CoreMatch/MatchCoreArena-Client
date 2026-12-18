@@ -2,7 +2,6 @@ package main
 
 import (
 	"MatchCoreArena-Client/internal/handlers"
-	"MatchCoreArena-Client/internal/services"
 	"context"
 )
 
@@ -101,30 +100,6 @@ func (a *App) GetMatchmakingStatus() (interface{}, error) {
 	return a.handler.GetMatchmakingStatus()
 }
 
-func (a *App) GetRWLobbies() (interface{}, error) {
-	return a.handler.GetRWLobbies()
-}
-
-func (a *App) GetRWLaunchSettings() map[string]any {
-	return a.handler.GetRWLaunchSettings()
-}
-
-func (a *App) SelectRWGameDirectory() (string, error) {
-	return a.handler.SelectRWGameDirectory()
-}
-
-func (a *App) LaunchRW(enhanced bool) error {
-	return a.handler.LaunchRW(enhanced)
-}
-
-func (a *App) GetRWBindingPrompt() map[string]any {
-	return a.handler.GetRWBindingPrompt()
-}
-
-func (a *App) AnswerRWBindingPrompt(id string, confirm bool) error {
-	return a.handler.AnswerRWBindingPrompt(id, confirm)
-}
-
 // Party invite state machine (contract 1.11.0) — the consent gate that must
 // precede party queueing: all non-caller members must accept an invite from
 // the caller for the same match_type before they can be put into party_members
@@ -167,16 +142,4 @@ func (a *App) SetGameServerConfig(host string, port int) error {
 
 func (a *App) RejoinBedWars(groupID int64) (interface{}, error) {
 	return a.handler.RejoinBedWars(groupID)
-}
-
-func (a *App) GetArmorialRWSelection() (services.ArmorialSelection, error) {
-	return a.handler.GetArmorialRWSelection()
-}
-
-func (a *App) CreateArmorialRWProfile(name string) error {
-	return a.handler.CreateArmorialRWProfile(name)
-}
-
-func (a *App) LaunchArmorialRW(profileID string) error {
-	return a.handler.LaunchArmorialRW(profileID)
 }

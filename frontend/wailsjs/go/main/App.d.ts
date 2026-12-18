@@ -3,8 +3,6 @@
 
 export function AcceptPartyInvite(arg1:number):Promise<any>;
 
-export function AnswerRWBindingPrompt(arg1:string,arg2:boolean):Promise<void>;
-
 export function GetCurrentUser():Promise<any>;
 
 export function GetFriends():Promise<any>;
@@ -21,12 +19,6 @@ export function GetMyMatches(arg1:number,arg2:number):Promise<any>;
 
 export function GetMyRanking(arg1:string,arg2:number):Promise<any>;
 
-export function GetRWBindingPrompt():Promise<Record<string, any>>;
-
-export function GetRWLaunchSettings():Promise<Record<string, any>>;
-
-export function GetRWLobbies():Promise<any>;
-
 export function GetRankingTiers():Promise<any>;
 
 export function GetTopRankings(arg1:string,arg2:number,arg3:number):Promise<any>;
@@ -34,8 +26,6 @@ export function GetTopRankings(arg1:string,arg2:number,arg3:number):Promise<any>
 export function InviteParty(arg1:string,arg2:Array<string>):Promise<any>;
 
 export function JoinMatchmaking(arg1:string,arg2:Array<string>):Promise<any>;
-
-export function LaunchRW(arg1:boolean):Promise<void>;
 
 export function LeaveMatchmaking():Promise<void>;
 
@@ -53,19 +43,8 @@ export function RejectPartyInvite(arg1:number):Promise<any>;
 
 export function RejoinBedWars(arg1:number):Promise<any>;
 
-export function SelectRWGameDirectory():Promise<string>;
-
 export function SetGameServerConfig(arg1:string,arg2:number):Promise<void>;
 
 export function SetToken(arg1:string):Promise<void>;
 
 export function VerifyTOTP(arg1:string,arg2:string):Promise<any>;
-
-export function GetArmorialRWSelection():Promise<{
-  profiles: { id: string; name: string; is_default: boolean }[];
-  selected: string;
-}>;
-
-export function CreateArmorialRWProfile(arg1:string):Promise<void>;
-
-export function LaunchArmorialRW(arg1:string):Promise<void>;

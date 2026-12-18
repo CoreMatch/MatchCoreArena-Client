@@ -57,30 +57,9 @@ jobs:
     - name: Build Windows application
       run: wails build -platform windows/amd64
 
-    - name: Check out pinned RW adapter source
-      uses: actions/checkout@v7
-      with:
-        repository: CoreMatch/RW-Mod-Injector
-        ref: 52b720cce61b414b759f7ba72c692e3605a0331f
-        path: .release-rw-injector
-        persist-credentials: false
+    - name: Package Linux application
+      run: tar -czf build/MatchCoreArenaClient-linux-amd64.tar.gz -C build/bin MatchCoreArenaClient
 
-    - name: Set up adapter build JDK
-      uses: actions/setup-java@v5
-      with:
-        distribution: temurin
-        java-version: '17'
-
-    - name: Package the Linux RW companion
-      run: |
-        asm="$RUNNER_TEMP/asm-9.7.jar"
-        curl -fL --retry 3 -o "$asm" https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.7/asm-9.7.jar
-        echo "adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d  $asm" | sha256sum -c -
-        bash .release-rw-injector/ci/build-ci.sh "$asm"
-        install -m 644 .release-rw-injector/injector/build/ci-rw-mod-injector.jar build/bin/rw-mod-injector.jar
-        tar -czf build/MatchCoreArenaClient-linux-amd64.tar.gz -C build/bin \
-          MatchCoreArenaClient rw-mod-injector.jar
-    
     - name: Create Release
       uses: softprops/action-gh-release@v3
       with:
