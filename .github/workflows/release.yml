@@ -9,7 +9,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     
     steps:
     # The frontend consumes the shared @ha/ui design system through a
@@ -48,25 +48,20 @@ jobs:
     
     - name: Build application
       run: |
-        go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
-        wails build
+        go install github.com/wailsapp/wails/v2/cmd/wails@$(go list -m -f "{{.Version}}" github.com/wailsapp/wails/v2)
+        wails build -m -s -skipbindings
     
     - name: Install Windows cross-compile toolchain
       run: sudo apt-get install -y gcc-mingw-w64-x86-64
     
     - name: Build Windows application
-      run: wails build -platform windows/amd64
+      run: wails build -m -s -skipbindings -platform windows/amd64
 
-    - name: Package Linux application
-      run: tar -czf build/MatchCoreArenaClient-linux-amd64.tar.gz -C build/bin MatchCoreArenaClient
-
-    - name: Create Release
-      uses: softprops/action-gh-release@v3
+    - name: Stage candidates for SamuelClient/packaging/peer-release.sh
+      uses: actions/upload-artifact@v7
       with:
-        files: |
+        name: unsigned-MatchCoreArena-${{ github.ref_name }}
+        path: |
           build/bin/MatchCoreArenaClient
           build/bin/MatchCoreArenaClient.exe
-          build/MatchCoreArenaClient-linux-amd64.tar.gz
-        draft: false
-        prerelease: false
-        generate_release_notes: true
+        if-no-files-found: error

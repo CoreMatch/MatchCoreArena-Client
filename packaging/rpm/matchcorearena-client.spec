@@ -1,3 +1,4 @@
+%global __strip /bin/true
 %global debug_package %{nil}
 %global source_date_epoch_from_changelog 0
 

@@ -1,4 +1,4 @@
-# 0005. Build and Distribution: Wails CLI Builds, CI Artifacts, GitHub Releases on Tags
+# 0005. Build and Distribution: Wails CLI Builds, CI Artifacts, Signed GitHub Releases
 
 ## Status
 Accepted
@@ -22,11 +22,11 @@ Everything builds through the Wails CLI:
   dependencies (`libgtk-3-dev`, `libwebkit2gtk-4.1-dev`) and the Wails CLI
   pinned to v2.15.0, runs `wails build`, then uploads `build/bin/` as a
   workflow artifact.
-- Release (`.github/workflows/release.yml`, on `v*` tags): builds with
-  `wails build` on ubuntu-latest (same frontend-build and GTK/WebKit
-  dependency steps, Wails CLI pinned to v2.15.0) and publishes
-  `build/bin/MatchCoreArenaClient` and `MatchCoreArenaClient.exe` via
-  `softprops/action-gh-release` with generated release notes.
+- Release candidates are built on version tags with a read-only token.
+  The signing host runs SamuelClient/packaging/peer-release.sh with the
+  MatchCoreArena product, checks both signed images and packages the Linux
+  executable before publishing to the existing tag.
+
 - A multi-stage `Dockerfile` (golang:1.25-alpine builder → alpine runtime,
   non-root user) plus `docker-compose.yml` also exist, building the same
   Wails binary inside a container.
@@ -50,7 +50,7 @@ Everything builds through the Wails CLI:
 - wails.json (field: outputfilename) (`outputfilename`, `frontend:install`, `frontend:build`)
 - start.sh::wails (toolchain bootstrap, config seeding, `wails dev`)
 - .github/workflows/build.yml::wails (frontend build before Go tests, GTK/WebKit dependencies, Wails CLI pinned to v2.15.0, `wails build`, artifact upload of `build/bin/`)
-- .github/workflows/release.yml::softprops (tag trigger `v*`, ubuntu-latest only, uploads `MatchCoreArenaClient` and `.exe` via softprops/action-gh-release)
+- .github/workflows/release.yml::upload-artifact (candidates for offline signing)
 - Dockerfile::MatchCoreArenaClient (multi-stage build, non-root runtime user, `CMD ["./MatchCoreArenaClient"]`)
 - docker-compose.yml (field: network_mode) (container build, host network, config volume)
 - main_test.go::TestAppCreation (the only Go test: app construction)
