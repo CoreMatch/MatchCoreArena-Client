@@ -1,7 +1,6 @@
 // Shared frontend types.
 
-// UserProfile mirrors the server's users DTO (uid basis; the server does not
-// return a username, so display falls back to "Player").
+// The current desktop user has a verified Core display name. Public rows can omit it.
 export interface UserProfile {
   uid?: number;
   username?: string;
