@@ -189,6 +189,8 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
   const [joinableGroup, setJoinableGroup] = useState<number | null>(null);
   const rejoinPending = useRef(false);
   const autoHandoffGroup = useRef<number | null>(null);
+  const bedWarsInitialized = useRef(false);
+  const knownBedWarsGroup = useRef(0);
   const [rejoining, setRejoining] = useState(false);
   const [handoff, setHandoff] = useState<HandoffStatus | null>(null);
   const [copied, setCopied] = useState(false);
@@ -290,14 +292,20 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     setBedWarsRooms(status.bedwars_rooms === true);
     setJoinableGroup(assignmentGroup);
     if (status.bedwars_rooms) {
-      if (status.bedwars_group_id) {
+      // Let the initial restore establish whether an assignment already
+      // existed when this window opened. Only a group that appears during
+      // this live session launches the game automatically; a restored
+      // assignment keeps the explicit Rejoin action.
+      if (!bedWarsInitialized.current) return;
+
+      const groupID = status.bedwars_group_id ?? 0;
+      const previousGroup = knownBedWarsGroup.current;
+      knownBedWarsGroup.current = groupID;
+      if (groupID) {
         setPhase('in_match');
-        // A newly formed match hands off automatically. An assignment seen
-        // after restart stays a manual Rejoin entry so reconnect does not
-        // launch a second game unexpectedly.
-        if (assignmentGroup && current === 'queued' && autoHandoffGroup.current !== assignmentGroup) {
-          autoHandoffGroup.current = assignmentGroup;
-          void deliverBedWarsHandoff(assignmentGroup);
+        if (groupID !== previousGroup && autoHandoffGroup.current !== groupID) {
+          autoHandoffGroup.current = groupID;
+          void deliverBedWarsHandoff(groupID);
         }
       } else {
         autoHandoffGroup.current = null;
@@ -368,7 +376,10 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
         setQueueStats(status.queue_stats ?? null);
         setBedWarsRooms(status.bedwars_rooms === true);
         setJoinableGroup(status.active_assignment?.group_id ?? null);
-        if (status.bedwars_group_id) {
+        const initialBedWarsGroup = status.bedwars_group_id ?? 0;
+        knownBedWarsGroup.current = initialBedWarsGroup;
+        bedWarsInitialized.current = true;
+        if (initialBedWarsGroup) {
           setPhase('in_match');
           return;
         }
@@ -402,6 +413,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
 
     setPhase('joining');
     autoHandoffGroup.current = null;
+    knownBedWarsGroup.current = 0;
     try {
       await snapshotMatches();
       const statusResp = await authFetch(() => GetMatchmakingStatus());
@@ -439,6 +451,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     setActiveGroup(null);
     setSettledMatch(null);
     autoHandoffGroup.current = null;
+    knownBedWarsGroup.current = 0;
     setQueueEntry(null);
     setHandoff(null);
     handoffStartedFor.current = null;
