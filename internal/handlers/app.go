@@ -29,7 +29,7 @@ func NewAppHandler() *AppHandler {
 	if cfg == nil {
 		cfg = &config.Config{ServerURL: "https://arena.mcnb.dev/"}
 	}
-	api := services.NewAPIService("https://arena.mcnb.dev/")
+	api := services.NewAPIService(cfg.ServerURL)
 
 	h := &AppHandler{
 		config: cfg,
