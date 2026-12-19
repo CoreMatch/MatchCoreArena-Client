@@ -188,6 +188,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
   const [bedWarsRooms, setBedWarsRooms] = useState(false);
   const [joinableGroup, setJoinableGroup] = useState<number | null>(null);
   const rejoinPending = useRef(false);
+  const autoHandoffGroup = useRef<number | null>(null);
   const [rejoining, setRejoining] = useState(false);
   const [handoff, setHandoff] = useState<HandoffStatus | null>(null);
   const [copied, setCopied] = useState(false);
@@ -249,6 +250,27 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     return false;
   }, [refreshRecent]);
 
+  const deliverBedWarsHandoff = useCallback(async (groupID: number) => {
+    if (groupID <= 0 || rejoinPending.current) return;
+    rejoinPending.current = true;
+    setError(null);
+    setErrorDetail(null);
+    setRejoining(true);
+    try {
+      const result = (await authFetch(() => RejoinBedWars(groupID))) as HandoffStatus;
+      if (result.state !== 'delivered') {
+        const address = result.host && result.port ? ` (${result.host}:${result.port})` : '';
+        throw new Error((result.detail ?? result.state) + address);
+      }
+    } catch (err: unknown) {
+      setError(msg.play.rejoinFailed);
+      setErrorDetail(err instanceof Error ? err.message : String(err));
+    } finally {
+      rejoinPending.current = false;
+      setRejoining(false);
+    }
+  }, [msg]);
+
   const poll = useCallback(async () => {
     let status: MatchmakingStatusView;
     try {
@@ -264,19 +286,30 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     // state machine.
     setQueueStats(status.queue_stats ?? null);
 
+    const assignmentGroup = status.active_assignment?.group_id ?? null;
     setBedWarsRooms(status.bedwars_rooms === true);
-    setJoinableGroup(status.active_assignment?.group_id ?? null);
+    setJoinableGroup(assignmentGroup);
     if (status.bedwars_rooms) {
       if (status.bedwars_group_id) {
         setPhase('in_match');
-      } else if (status.in_queue) {
-        setQueueEntry(status.queue_entry ?? null);
-        setPhase('queued');
-      } else if (current === 'in_match') {
-        setPhase('idle');
-        refreshRecent();
-      } else if (current === 'queued') {
-        setPhase('expired');
+        // A newly formed match hands off automatically. An assignment seen
+        // after restart stays a manual Rejoin entry so reconnect does not
+        // launch a second game unexpectedly.
+        if (assignmentGroup && current === 'queued' && autoHandoffGroup.current !== assignmentGroup) {
+          autoHandoffGroup.current = assignmentGroup;
+          void deliverBedWarsHandoff(assignmentGroup);
+        }
+      } else {
+        autoHandoffGroup.current = null;
+        if (status.in_queue) {
+          setQueueEntry(status.queue_entry ?? null);
+          setPhase('queued');
+        } else if (current === 'in_match') {
+          setPhase('idle');
+          refreshRecent();
+        } else if (current === 'queued') {
+          setPhase('expired');
+        }
       }
       return;
     }
@@ -302,7 +335,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     } else if (current === 'in_match') {
       await checkSettlement();
     }
-  }, [checkSettlement, refreshRecent]);
+  }, [checkSettlement, deliverBedWarsHandoff, refreshRecent]);
 
   // Poll while a cycle is active; tick the wait timer while queued.
   useEffect(() => {
@@ -368,6 +401,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     }
 
     setPhase('joining');
+    autoHandoffGroup.current = null;
     try {
       await snapshotMatches();
       const statusResp = await authFetch(() => GetMatchmakingStatus());
@@ -404,6 +438,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     setPhase('idle');
     setActiveGroup(null);
     setSettledMatch(null);
+    autoHandoffGroup.current = null;
     setQueueEntry(null);
     setHandoff(null);
     handoffStartedFor.current = null;
@@ -432,26 +467,8 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
     }
   }, [bedWarsRooms, phase, settledMatch, activeGroup, startHandoff]);
 
-  const rejoinBedWars = async () => {
-    if (!joinableGroup || rejoinPending.current) return;
-    rejoinPending.current = true;
-    setError(null);
-    setErrorDetail(null);
-    setRejoining(true);
-    try {
-      const result = (await authFetch(() => RejoinBedWars(joinableGroup))) as HandoffStatus;
-      if (result.state !== 'delivered') {
-        const address = result.host && result.port ? ` (${result.host}:${result.port})` : '';
-        throw new Error((result.detail ?? result.state) + address);
-      }
-    } catch (err: unknown) {
-      setError(msg.play.rejoinFailed);
-      setErrorDetail(err instanceof Error ? err.message : String(err));
-      void poll();
-    } finally {
-      rejoinPending.current = false;
-      setRejoining(false);
-    }
+  const rejoinBedWars = () => {
+    if (joinableGroup) void deliverBedWarsHandoff(joinableGroup);
   };
 
   const copyJoinAddress = async () => {
@@ -785,7 +802,7 @@ export default function PlayView({ user, onViewMatch, onOpenRankings }: PlayView
 
         {bedWarsRooms && joinableGroup && (
           <Button variant="primary" size="lg" disabled={rejoining} onClick={rejoinBedWars}>
-            rejoin in
+            {msg.play.rejoin}
           </Button>
         )}
 
