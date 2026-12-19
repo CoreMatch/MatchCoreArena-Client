@@ -4,7 +4,7 @@ go 1.26.10
 
 require (
 	github.com/CoreMatch/SamuelClient/desktopipc v0.0.0-20261219114307-74f9a4386406
-	github.com/wailsapp/wails/v2 v2.17.2
+	github.com/wailsapp/wails/v2 v2.17.3
 )
 
 require (
