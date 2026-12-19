@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
-    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@ha/ui": "file:../ha-ui",
     "lucide-react": "^1.74.0",
     "react": "^19.3.1",
