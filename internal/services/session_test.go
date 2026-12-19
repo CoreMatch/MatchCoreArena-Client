@@ -12,28 +12,48 @@ import (
 )
 
 type testPeer struct {
-	ctx    context.Context
-	cancel context.CancelFunc
-	calls  atomic.Int32
+	ctx        context.Context
+	cancel     context.CancelFunc
+	calls      atomic.Int32
+	subject    string
+	profile    ipc.Profile
+	profileErr error
 }
 
 func (p *testPeer) Context() context.Context { return p.ctx }
 func (p *testPeer) Close()                   { p.cancel() }
-func (p *testPeer) Subject() string          { return "owner" }
+func (p *testPeer) Subject() string {
+	if p.subject != "" {
+		return p.subject
+	}
+	return "owner"
+}
 func (p *testPeer) Acquire(context.Context) (ipc.Grant, error) {
 	p.calls.Add(1)
-	token := "test-token"
-	return ipc.Grant{Subject: "owner", Token: token, Expires: time.Now().Add(time.Minute)}, nil
+	return ipc.Grant{Subject: p.Subject(), Token: "test-token", Expires: time.Now().Add(time.Minute)}, nil
 }
 func (p *testPeer) Reacquire(context.Context) (ipc.Grant, error) {
 	p.calls.Add(1)
-	return ipc.Grant{Subject: "owner", Token: "replacement", Expires: time.Now().Add(time.Minute)}, nil
+	return ipc.Grant{Subject: p.Subject(), Token: "replacement", Expires: time.Now().Add(time.Minute)}, nil
+}
+func (p *testPeer) MinecraftProfile(context.Context) (ipc.Profile, error) {
+	if p.profileErr != nil {
+		return ipc.Profile{}, p.profileErr
+	}
+	if p.profile.ID == "" {
+		return ipc.Profile{}, ipc.ErrProfile
+	}
+	return p.profile, nil
 }
 func (p *testPeer) Handoff(context.Context, string, []byte) error { return nil }
 func testAPI(base string) *APIService {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := NewAPIService(base)
-	s.session = &APISession{peer: &testPeer{ctx: ctx, cancel: cancel}}
+	s.session = &APISession{peer: &testPeer{
+		ctx: ctx, cancel: cancel,
+		subject: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		profile: ipc.Profile{ID: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", Name: "Alex"},
+	}}
 	return s
 }
 

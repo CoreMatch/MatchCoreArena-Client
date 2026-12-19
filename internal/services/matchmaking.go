@@ -3,7 +3,10 @@ package services
 import (
 	"MatchCoreArena-Client/internal/models"
 	"encoding/json"
+	"errors"
 	"fmt"
+	ipc "github.com/CoreMatch/SamuelClient/desktopipc"
+	"strings"
 )
 
 // MatchmakingService 访问服务端匹配端点（/api/matchmaking/*），
@@ -21,9 +24,25 @@ func NewMatchmakingService(api *APIService) *MatchmakingService {
 // （字段名 party_members 与服务端/运维台一致，成员为 UUID 列表）。
 // 返回本次入队的全部队列条目（单人 1 条，队伍整队多条）。
 func (s *MatchmakingService) Join(matchType string, partyMembers []string) ([]models.QueueEntry, error) {
+	session := s.api.CurrentSession()
+	if session == nil {
+		return nil, ipc.ErrMissing
+	}
+	profile, profileErr := session.MinecraftProfile(session.Context())
+	if profileErr != nil && !errors.Is(profileErr, ipc.ErrProfile) {
+		return nil, profileErr
+	}
+
 	body := map[string]interface{}{"match_type": matchType}
-	if len(partyMembers) > 0 {
-		body["party_members"] = partyMembers
+	if profileErr == nil {
+		body["profile_uuid"] = profile.ID
+	}
+	roster, err := partyRoster(session.Subject(), partyMembers)
+	if err != nil {
+		return nil, err
+	}
+	if len(roster) > 0 {
+		body["party_members"] = roster
 	}
 
 	resp, err := s.api.Post("/api/matchmaking/join", body)
@@ -42,6 +61,36 @@ func (s *MatchmakingService) Join(matchType string, partyMembers []string) ([]mo
 		return nil, fmt.Errorf("failed to parse queue entries: %w", err)
 	}
 	return entries, nil
+}
+
+// partyRoster returns the complete party roster, automatically including the
+// authenticated Core subject from SamuelClient. MCA owns no second copy of
+// the player's identity.
+func partyRoster(subject string, invited []string) ([]string, error) {
+	if len(invited) == 0 {
+		return nil, nil
+	}
+	normalize := func(v string) string {
+		return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(v), "-", ""))
+	}
+	self := normalize(subject)
+	if self == "" {
+		return nil, ipc.ErrMissing
+	}
+	deduped := []string{self}
+	seen := map[string]bool{self: true}
+	for _, member := range invited {
+		normalized := normalize(member)
+		if normalized == "" || seen[normalized] {
+			continue
+		}
+		seen[normalized] = true
+		deduped = append(deduped, normalized)
+	}
+	if len(deduped) < 2 {
+		return nil, fmt.Errorf("a party needs at least one invited player")
+	}
+	return deduped, nil
 }
 
 // Leave 离开匹配队列。
@@ -119,7 +168,18 @@ func (s *MatchmakingService) MyInvites() ([]models.PartyInvite, error) {
 
 // AcceptInvite 接受组队邀请（终态）；仅受邀人可操作。
 func (s *MatchmakingService) AcceptInvite(id int64) (*models.PartyInvite, error) {
-	resp, err := s.api.Post(fmt.Sprintf("/api/matchmaking/invites/%d/accept", id), nil)
+	session := s.api.CurrentSession()
+	if session == nil {
+		return nil, ipc.ErrMissing
+	}
+	var body interface{}
+	profile, profileErr := session.MinecraftProfile(session.Context())
+	if profileErr == nil {
+		body = map[string]interface{}{"profile_uuid": profile.ID}
+	} else if !errors.Is(profileErr, ipc.ErrProfile) {
+		return nil, profileErr
+	}
+	resp, err := s.api.Post(fmt.Sprintf("/api/matchmaking/invites/%d/accept", id), body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to accept invite: %w", err)
 	}

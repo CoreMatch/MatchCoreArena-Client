@@ -3,6 +3,8 @@ package services
 import (
 	"MatchCoreArena-Client/internal/models"
 	"encoding/json"
+	"errors"
+	ipc "github.com/CoreMatch/SamuelClient/desktopipc"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -215,8 +217,8 @@ func TestMatchmakingServiceJoinSolo(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Errorf("failed to decode join body: %v", err)
 		}
-		if body["match_type"] != "1v1" {
-			t.Errorf("unexpected match_type: %v", body["match_type"])
+		if body["match_type"] != "1v1" || body["profile_uuid"] != "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" {
+			t.Errorf("unexpected join body: %v", body)
 		}
 		if _, present := body["party_members"]; present {
 			t.Errorf("solo join must not send party_members: %v", body)
@@ -240,12 +242,14 @@ func TestMatchmakingServiceJoinParty(t *testing.T) {
 		var body struct {
 			MatchType    string   `json:"match_type"`
 			PartyMembers []string `json:"party_members"`
+			ProfileUUID  string   `json:"profile_uuid"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Errorf("failed to decode join body: %v", err)
 		}
-		if body.MatchType != "2v2" || len(body.PartyMembers) != 2 ||
-			body.PartyMembers[0] != "aaaa" || body.PartyMembers[1] != "bbbb" {
+		if body.MatchType != "2v2" || body.ProfileUUID != "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" || len(body.PartyMembers) != 3 ||
+			body.PartyMembers[0] != "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ||
+			body.PartyMembers[1] != "aaaa" || body.PartyMembers[2] != "bbbb" {
 			t.Errorf("unexpected join body: %+v", body)
 		}
 		w.Write(envelope(t, []models.QueueEntry{
@@ -262,6 +266,65 @@ func TestMatchmakingServiceJoinParty(t *testing.T) {
 	}
 	if len(entries) != 2 || entries[0].PartyID != 9 || entries[1].PartyID != 9 {
 		t.Fatalf("unexpected entries: %+v", entries)
+	}
+}
+
+func TestMatchmakingServiceAcceptInviteSendsSelectedProfile(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/matchmaking/invites/42/accept" || r.Method != http.MethodPost {
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+		var body struct {
+			ProfileUUID string `json:"profile_uuid"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("failed to decode accept body: %v", err)
+		}
+		if body.ProfileUUID != "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" {
+			t.Errorf("profile_uuid = %q, want selected profile", body.ProfileUUID)
+		}
+		w.Write(envelope(t, models.PartyInvite{ID: 42, Status: "accepted", ProfileUUID: body.ProfileUUID}))
+	}))
+	defer server.Close()
+
+	svc := NewMatchmakingService(testAPI(server.URL))
+	inv, err := svc.AcceptInvite(42)
+	if err != nil {
+		t.Fatalf("AcceptInvite failed: %v", err)
+	}
+	if inv == nil || inv.ProfileUUID != "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" {
+		t.Fatalf("unexpected invite: %+v", inv)
+	}
+}
+
+func TestMatchmakingServiceJoinMapsProfileRequired(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]interface{}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if _, present := body["profile_uuid"]; present {
+			t.Errorf("missing SC selection must not send a forged profile: %v", body)
+		}
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(`{"success":false,"message":"select a Minecraft profile","code":"mca_bedwars_profile_required","error":"mca_bedwars_profile_required"}`))
+	}))
+	defer server.Close()
+
+	api := testAPI(server.URL)
+	api.CurrentSession().peer.(*testPeer).profileErr = ipc.ErrProfile
+	svc := NewMatchmakingService(api)
+	if _, err := svc.Join("1v1", nil); !errors.Is(err, ipc.ErrProfile) {
+		t.Fatalf("err = %v, want ipc.ErrProfile", err)
+	}
+}
+
+func TestPartyRosterAddsSelfAndDeduplicates(t *testing.T) {
+	roster, err := partyRoster("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+		[]string{"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(roster) != 2 || roster[0] != "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" || roster[1] != "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" {
+		t.Fatalf("roster = %v", roster)
 	}
 }
 

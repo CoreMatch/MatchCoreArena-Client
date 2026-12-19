@@ -2,11 +2,12 @@ package models
 
 // QueueEntry 匹配队列条目（服务端契约 v1.6.0 QueueEntry）。
 type QueueEntry struct {
-	UID        int64  `json:"uid"`
-	MatchType  string `json:"match_type"`
-	RankScore  int    `json:"rank_score"`
-	PartyID    int64  `json:"party_id,omitempty"`
-	EnqueuedAt string `json:"enqueued_at"`
+	UID         int64  `json:"uid"`
+	MatchType   string `json:"match_type"`
+	RankScore   int    `json:"rank_score"`
+	PartyID     int64  `json:"party_id,omitempty"`
+	EnqueuedAt  string `json:"enqueued_at"`
+	ProfileUUID string `json:"profile_uuid,omitempty"`
 }
 
 // GroupMember 成局成员（服务端契约 v1.6.0 GroupMember）。
@@ -73,9 +74,10 @@ type PartyInvite struct {
 	InviteeUID int64  `json:"invitee_uid"`
 	MatchType  string `json:"match_type"`
 	// status: pending / accepted / rejected / expired（expired 为客户端惰性判定态）
-	Status     string `json:"status"`
-	CreatedAt  string `json:"created_at"`
-	ExpiresAt  string `json:"expires_at"`
-	ResolvedAt string `json:"resolved_at,omitempty"`
-	ConsumedAt string `json:"consumed_at,omitempty"`
+	Status      string `json:"status"`
+	CreatedAt   string `json:"created_at"`
+	ExpiresAt   string `json:"expires_at"`
+	ResolvedAt  string `json:"resolved_at,omitempty"`
+	ConsumedAt  string `json:"consumed_at,omitempty"`
+	ProfileUUID string `json:"profile_uuid,omitempty"`
 }

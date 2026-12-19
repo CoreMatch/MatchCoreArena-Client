@@ -25,6 +25,7 @@ type peer interface {
 	Context() context.Context
 	Acquire(context.Context) (ipc.Grant, error)
 	Reacquire(context.Context) (ipc.Grant, error)
+	MinecraftProfile(context.Context) (ipc.Profile, error)
 	Handoff(context.Context, string, []byte) error
 	Subject() string
 	Close()
@@ -98,6 +99,37 @@ func (p *APISession) clear() {
 	p.mu.Lock()
 	p.grant = ipc.Grant{}
 	p.mu.Unlock()
+}
+
+func (p *APISession) Context() context.Context {
+	if p == nil || p.peer == nil {
+		return context.Background()
+	}
+	return p.peer.Context()
+}
+
+func (p *APISession) Subject() string {
+	if p == nil || p.peer == nil {
+		return ""
+	}
+	return p.peer.Subject()
+}
+
+// MinecraftProfile reads the current non-secret selection from SamuelClient.
+// It never caches the profile in MCA so switching roles affects the next
+// queue action immediately.
+func (p *APISession) MinecraftProfile(ctx context.Context) (ipc.Profile, error) {
+	if p == nil || p.peer == nil || p.peer.Context().Err() != nil || ctx.Err() != nil {
+		return ipc.Profile{}, ipc.ErrMissing
+	}
+	profile, err := p.peer.MinecraftProfile(ctx)
+	if err != nil {
+		return ipc.Profile{}, err
+	}
+	if p.peer.Context().Err() != nil {
+		return ipc.Profile{}, ipc.ErrMissing
+	}
+	return profile, nil
 }
 func (s *APIService) Disconnect() {
 	s.sessionMu.Lock()
@@ -235,6 +267,16 @@ func (s *APIService) makeRequestWithClient(
 		return nil, errRejected
 	}
 	if resp.StatusCode >= 400 {
+		var failure struct {
+			Code string `json:"code"`
+		}
+		_ = json.Unmarshal(respBody, &failure)
+		switch failure.Code {
+		case "mca_bedwars_profile_required", "mca_bedwars_profile_not_owned":
+			return nil, ipc.ErrProfile
+		case "mca_bedwars_profile_unavailable":
+			return nil, ipc.ErrAssignment
+		}
 		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(respBody))
 	}
 	return respBody, nil
